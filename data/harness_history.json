@@ -1,0 +1,24 @@
+[
+  {
+    "run_at_kst": "2026-11-28T20:25:57+09:00",
+    "target_date": "2026-11-28",
+    "mode": "demo",
+    "status": "healthy",
+    "candidates_count": 3,
+    "published_cards_count": 3,
+    "llm_attempts": 0,
+    "violations_caught": [],
+    "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-11-28T20:27:51+09:00",
+    "target_date": "2026-11-28",
+    "mode": "demo",
+    "status": "healthy",
+    "candidates_count": 3,
+    "published_cards_count": 3,
+    "llm_attempts": 0,
+    "violations_caught": [],
+    "site_integrity_passed": true
+  }
+]

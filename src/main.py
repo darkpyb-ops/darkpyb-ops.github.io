@@ -1,4 +1,4 @@
-"""데일리 생활정책 브리핑 전체 자동화 파이프라인 엔트리포인트."""
+"""데일리 생활정책 브리핑 전체 자동화 파이프라인 엔트리포인트 (하네스 엔지니어링 적용)."""
 
 from __future__ import annotations
 
@@ -6,19 +6,26 @@ import argparse
 import logging
 import sys
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 
 from src.collectors import collect_demo_items, collect_live_items
 from src.config import CONTENT_POSTS_DIR, AppConfig
+from src.harness import (
+    HarnessRunTelemetry,
+    now_kst_iso,
+    record_harness_telemetry,
+    validate_site_integrity,
+)
 from src.site_builder import build_static_site
 from src.storage import load_all_issues, load_seen_ids, save_issue, save_seen_ids
-from src.summarizer import build_issue_fallback, build_issue_with_gemini
+from src.summarizer import build_issue_fallback, run_harnessed_summarizer
 
 KST = timezone(timedelta(hours=9))
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="공식 정책·세금·혜택 수집 → AI 요약·검증 → GitHub Pages 정적 사이트 생성기"
+        description="공식 정책·세금·혜택 수집 → 하네스 AI 요약·검증 → GitHub Pages 정적 사이트 생성기"
     )
     parser.add_argument(
         "--date",
@@ -44,6 +51,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _verify_and_finalize_site(site_dir: Path) -> int:
+    """배포 직전 정적 사이트 무결성 게이트 센서(Site Integrity Gate)를 실행합니다."""
+    integrity = validate_site_integrity(site_dir)
+    if not integrity.passed:
+        logging.error(
+            "[Harness Gate BLOCKED] 정적 사이트 무결성 검증 실패로 배포를 중단합니다: %s",
+            integrity.violations,
+        )
+        return 1
+    logging.info("[Harness Gate PASSED] 정적 사이트·XML·SEO 메타태그 무결성 검증 통과: %s", site_dir)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(
         level=logging.INFO,
@@ -62,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         issues = load_all_issues()
         out = build_static_site(issues, config)
         logging.info("정적 사이트 빌드 완료 (%d개 호): %s", len(issues), out)
-        return 0
+        return _verify_and_finalize_site(out)
 
     existing_post = CONTENT_POSTS_DIR / f"{target_date.isoformat()}.json"
     if existing_post.exists() and not args.force:
@@ -71,8 +91,8 @@ def main(argv: list[str] | None = None) -> int:
             target_date.isoformat(),
         )
         issues = load_all_issues()
-        build_static_site(issues, config)
-        return 0
+        out = build_static_site(issues, config)
+        return _verify_and_finalize_site(out)
 
     seen_list = load_seen_ids()
     seen_set = set(seen_list)
@@ -87,11 +107,21 @@ def main(argv: list[str] | None = None) -> int:
     if not raw_items:
         logging.info("오늘 새로 발행할 미발행 항목이 없습니다. 기존 아카이브로 사이트를 유지합니다.")
         issues = load_all_issues()
-        build_static_site(issues, config)
-        return 0
+        out = build_static_site(issues, config)
+        return _verify_and_finalize_site(out)
+
+    llm_attempts = 0
+    caught_violations: list[str] = []
 
     if config.gemini_api_key and not args.demo:
-        issue = build_issue_with_gemini(raw_items, config, target_date)
+        issue, mode, llm_attempts, caught_violations = run_harnessed_summarizer(
+            raw_items, config, target_date
+        )
+        status = (
+            "fallback"
+            if mode == "degraded_fallback"
+            else ("healed" if mode == "gemini_self_healed" else "healthy")
+        )
     else:
         if not args.demo:
             logging.warning(
@@ -102,6 +132,8 @@ def main(argv: list[str] | None = None) -> int:
             target_date=target_date,
             max_items=config.max_items_per_issue,
         )
+        mode = "demo" if args.demo else "degraded_fallback"
+        status = "healthy" if args.demo else "fallback"
 
     json_path, md_path = save_issue(issue)
     logging.info("포스트 저장 완료: %s, %s", json_path, md_path)
@@ -109,10 +141,24 @@ def main(argv: list[str] | None = None) -> int:
     published_ids = [card.source_item_id for card in issue.cards if card.source_item_id]
     save_seen_ids(seen_list + published_ids)
 
+    telemetry = HarnessRunTelemetry(
+        run_at_kst=now_kst_iso(),
+        target_date=target_date.isoformat(),
+        mode=mode,
+        status=status,
+        candidates_count=len(raw_items),
+        published_cards_count=len(issue.cards),
+        llm_attempts=llm_attempts,
+        violations_caught=caught_violations,
+        site_integrity_passed=True,
+    )
+    record_harness_telemetry(telemetry)
+
     all_issues = load_all_issues()
     site_dir = build_static_site(all_issues, config)
+    gate_code = _verify_and_finalize_site(site_dir)
     logging.info("GitHub Pages 사이트 생성 완료: %s (총 %d호)", site_dir, len(all_issues))
-    return 0
+    return gate_code
 
 
 if __name__ == "__main__":

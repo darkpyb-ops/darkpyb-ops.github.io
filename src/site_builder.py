@@ -9,6 +9,7 @@ from email.utils import format_datetime
 from pathlib import Path
 
 from src.config import SITE_OUTPUT_DIR, AppConfig
+from src.harness import HARNESS_HISTORY_PATH
 from src.models import BriefingCard, DailyIssue
 
 KST = timezone(timedelta(hours=9))
@@ -601,7 +602,6 @@ def _render_layout(
   <meta property="og:description" content="{html.escape(meta_desc)}" />
   <meta property="og:url" content="{html.escape(canonical_url)}" />
   <link rel="canonical" href="{html.escape(canonical_url)}" />
-  <link rel="alternate" type="application/rss+xml" title="{html.escape(config.site_title)}" href="{root_prefix}feed.xml" />
   <link rel="stylesheet" href="{root_prefix}assets/style.css" />
 </head>
 <body>
@@ -610,7 +610,6 @@ def _render_layout(
       <div class="header-top">
         <a class="brand-link" href="{root_prefix}index.html">{html.escape(config.site_title)}</a>
         <div class="header-actions">
-          <a class="icon-btn" href="{root_prefix}feed.xml" title="RSS 구독">RSS</a>
           <button class="icon-btn" id="theme-toggle" type="button">테마 전환</button>
         </div>
       </div>
@@ -846,6 +845,29 @@ def build_static_site(
     )
     (output_dir / "issues.json").write_text(
         json.dumps([iss.to_dict() for iss in issues[:30]], ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    # 4. 하네스 관측성(Observability) 헬스 엔드포인트 (status.json - 주간 모니터링 봇 연동용)
+    recent_runs: list[dict] = []
+    if HARNESS_HISTORY_PATH.exists():
+        try:
+            loaded_runs = json.loads(HARNESS_HISTORY_PATH.read_text(encoding="utf-8"))
+            if isinstance(loaded_runs, list):
+                recent_runs = loaded_runs[-7:]
+        except Exception:
+            recent_runs = []
+
+    status_payload = {
+        "site_url": config.site_url,
+        "built_at_kst": datetime.now(KST).isoformat(timespec="seconds"),
+        "total_issues": len(issues),
+        "latest_issue_date": issues[0].date if issues else None,
+        "latest_issue_title": issues[0].issue_title if issues else None,
+        "recent_7_harness_runs": recent_runs,
+    }
+    (output_dir / "status.json").write_text(
+        json.dumps(status_payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 

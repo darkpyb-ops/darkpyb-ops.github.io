@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from src.config import SEASONAL_CALENDAR_PATH, AppConfig
+from src.harness import call_with_exponential_backoff
 from src.models import RawPolicyItem
 
 logger = logging.getLogger(__name__)
@@ -92,11 +93,16 @@ def encode_service_key(raw_key: str) -> str:
 
 
 def _http_get_text(url: str, timeout: int = 15) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        raw_bytes = resp.read()
-        charset = resp.headers.get_content_charset() or "utf-8"
-        return raw_bytes.decode(charset, errors="replace")
+    def _fetch() -> str:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw_bytes = resp.read()
+            charset = resp.headers.get_content_charset() or "utf-8"
+            return raw_bytes.decode(charset, errors="replace")
+
+    return call_with_exponential_backoff(
+        _fetch, max_attempts=3, base_delay_sec=1.0, operation_name="Collector HTTP GET"
+    )
 
 
 def score_life_relevance(title: str, body: str) -> int:

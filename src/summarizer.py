@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from src.config import AppConfig
+from src.harness import call_with_exponential_backoff, validate_briefing_contract
 from src.models import BriefingCard, DailyIssue, RawPolicyItem
 
 logger = logging.getLogger(__name__)
@@ -141,9 +142,10 @@ def _enforce_exact_source_metadata(
             src_id = matched_raw.item_id
 
         source_name = matched_raw.source_name if matched_raw else "정부 공식 안내"
+        raw_url = matched_raw.url.strip() if (matched_raw and matched_raw.url) else ""
         source_url = (
-            matched_raw.url
-            if (matched_raw and matched_raw.url)
+            raw_url
+            if raw_url.startswith(("https://", "http://"))
             else "https://www.korea.kr"
         )
 
@@ -172,12 +174,17 @@ def _enforce_exact_source_metadata(
     )
 
 
-def build_issue_with_gemini(
+def run_harnessed_summarizer(
     raw_items: list[RawPolicyItem],
     config: AppConfig,
     target_date: date,
-) -> DailyIssue:
-    """1차 에디터 작성 + 2차 숫자·요건 팩트체크 검증을 거쳐 DailyIssue를 생성합니다."""
+    max_repair_rounds: int = 3,
+) -> tuple[DailyIssue, str, int, list[str]]:
+    """하네스 피드백 루프(생성 -> 결정론적 센서 검증 -> 에러 주입 자가 복구 -> 안전 폴백)를 실행합니다.
+
+    Returns:
+        (DailyIssue, mode, llm_attempts, caught_violations)
+    """
     raw_json_str = json.dumps(
         [item.to_dict() for item in raw_items],
         ensure_ascii=False,
@@ -187,11 +194,12 @@ def build_issue_with_gemini(
     writer_system = (
         "당신은 대한민국의 세금, 정부 혜택, 생활 법규를 매일 아침 독자에게 알기 쉽게 정리해 주는 "
         "신뢰도 높은 뉴스레터·블로그 전문 에디터입니다.\n"
-        "원칙:\n"
-        "1. 문체는 정중하고 깔끔한 존댓말('~합니다', '~바랍니다')로 통일합니다.\n"
+        "하네스 계약(Contract) 원칙:\n"
+        "1. 문체는 정중하고 깔끔한 존댓말('~합니다', '~됩니다', '~바랍니다')로 통일합니다.\n"
         "2. 제공된 원문 JSON에 없는 금액, 세율, 연령, 날짜, 소득 기준을 절대 추측하거나 지어내지 마세요. "
         "원문에 세부 수치가 명시되지 않은 경우 '세부 기준은 원문 공고를 확인하시기 바랍니다'라고 정직하게 안내합니다.\n"
-        f"3. 제공된 후보 중 일반 시민의 가계·절세·권리에 가장 실질적인 도움이 되는 최대 {config.max_items_per_issue}건을 엄선합니다."
+        "3. source_item_id는 반드시 제공된 원문 후보의 item_id를 중복 없이 그대로 사용해야 합니다.\n"
+        f"4. 제공된 후보 중 일반 시민의 가계·절세·권리에 가장 실질적인 도움이 되는 최대 {config.max_items_per_issue}건을 엄선합니다."
     )
 
     writer_prompt = (
@@ -201,39 +209,125 @@ def build_issue_with_gemini(
         f"[원문 후보 데이터]\n{raw_json_str}"
     )
 
-    logger.info("Gemini 1차 브리핑 초안 작성 중 (모델: %s)...", config.gemini_model)
-    first_pass = _call_gemini_json(
-        api_key=config.gemini_api_key,
-        model=config.gemini_model,
-        system_instruction=writer_system,
-        user_prompt=writer_prompt,
-        temperature=0.2,
-    )
-
     verifier_system = (
-        "당신은 세무·법령·정책 콘텐츠 전담 팩트체커입니다.\n"
-        "원문 데이터와 1차 작성 초안을 대조하여 다음 사항을 엄격히 검수하고 수정본 JSON을 반환하세요:\n"
-        "1. 원문에 없는 숫자(금액, 퍼센트, 나이, 기한)가 추가되었거나 원문 숫자와 다르면 즉시 원문 기준으로 바로잡으세요.\n"
-        "2. source_item_id가 원문 item_id와 정확히 일치하는지 확인하세요.\n"
-        "3. 어색한 번역투나 과장된 낚시성 표현을 차분하고 품격 있는 존댓말 브리핑 문체로 다듬으세요."
+        "당신은 세무·법령·정책 콘텐츠 하네스 팩트체커 및 자가복구(Self-Healing) 검증기입니다.\n"
+        "원문 데이터와 초안, 그리고 결정론적 센서(Sensor)가 적발한 위반 목록을 대조하여 수정본 JSON을 반환하세요:\n"
+        "1. 센서 위반 목록에 지적된 항목(원문에 없는 숫자, 잘못된 ID, 반말 어미, 길이 위반 등)을 100% 해결하세요.\n"
+        "2. 원문에 없는 숫자(금액, 퍼센트, 나이, 기한)가 추가되었거나 원문 숫자와 다르면 즉시 원문 기준으로 바로잡으세요.\n"
+        "3. 어색한 번역투나 과장된 표현을 품격 있는 존댓말 브리핑 문체로 다듬으세요."
     )
 
-    verifier_prompt = (
-        f"[원문 데이터]\n{raw_json_str}\n\n"
-        f"[1차 작성 초안]\n{json.dumps(first_pass, ensure_ascii=False, indent=2)}\n\n"
-        "위 초안을 원문과 대조 검수하여 최종 확정본 JSON을 출력하세요."
-    )
+    llm_attempts = 0
+    all_caught_violations: list[str] = []
 
-    logger.info("Gemini 2차 숫자·요건 팩트체크 검증 중...")
-    verified_pass = _call_gemini_json(
-        api_key=config.gemini_api_key,
-        model=config.gemini_model,
-        system_instruction=verifier_system,
-        user_prompt=verifier_prompt,
-        temperature=0.0,
-    )
+    try:
+        logger.info("[Harness] Gemini 1차 브리핑 초안 작성 중 (모델: %s)...", config.gemini_model)
+        llm_attempts += 1
+        current_draft = call_with_exponential_backoff(
+            lambda: _call_gemini_json(
+                api_key=config.gemini_api_key,
+                model=config.gemini_model,
+                system_instruction=writer_system,
+                user_prompt=writer_prompt,
+                temperature=0.2,
+            ),
+            operation_name="Gemini Writer Pass",
+        )
 
-    return _enforce_exact_source_metadata(verified_pass, raw_items, target_date)
+        # 1차 초안에 대한 결정론적 센서 검사
+        sensor_report = validate_briefing_contract(
+            current_draft, raw_items, max_items=config.max_items_per_issue
+        )
+        if not sensor_report.passed:
+            logger.warning(
+                "[Harness Sensor] 1차 초안에서 계약·수치 위반 %d건 감지 -> 자가 복구 루프 진입",
+                len(sensor_report.violations),
+            )
+            all_caught_violations.extend(sensor_report.violations)
+
+        # 2차 팩트체크 + 결정론적 센서 통과 시까지 최대 max_repair_rounds 자가 치유 루프 수행
+        for repair_round in range(1, max_repair_rounds + 1):
+            sensor_feedback_block = (
+                f"\n\n{sensor_report.format_feedback_for_llm()}"
+                if not sensor_report.passed
+                else ""
+            )
+            verifier_prompt = (
+                f"[원문 데이터]\n{raw_json_str}\n\n"
+                f"[현재 초안]\n{json.dumps(current_draft, ensure_ascii=False, indent=2)}"
+                f"{sensor_feedback_block}\n\n"
+                "위 초안을 원문과 대조 검수하여 모든 계약을 충족하는 최종 확정본 JSON을 출력하세요."
+            )
+
+            logger.info(
+                "[Harness] Gemini 검증·자가복구 패스 실행 중 (라운드 %d/%d)...",
+                repair_round,
+                max_repair_rounds,
+            )
+            llm_attempts += 1
+            current_draft = call_with_exponential_backoff(
+                lambda vp=verifier_prompt: _call_gemini_json(
+                    api_key=config.gemini_api_key,
+                    model=config.gemini_model,
+                    system_instruction=verifier_system,
+                    user_prompt=vp,
+                    temperature=0.0,
+                ),
+                operation_name=f"Gemini Verifier Round {repair_round}",
+            )
+
+            sensor_report = validate_briefing_contract(
+                current_draft, raw_items, max_items=config.max_items_per_issue
+            )
+            if sensor_report.passed:
+                mode = "gemini_self_healed" if all_caught_violations else "gemini_verified"
+                logger.info(
+                    "[Harness] 결정론적 센서 모든 검증 통과! (mode=%s, attempts=%d)",
+                    mode,
+                    llm_attempts,
+                )
+                return (
+                    _enforce_exact_source_metadata(current_draft, raw_items, target_date),
+                    mode,
+                    llm_attempts,
+                    all_caught_violations,
+                )
+
+            logger.warning(
+                "[Harness Sensor] 라운드 %d 후에도 위반 %d건 잔존: %s",
+                repair_round,
+                len(sensor_report.violations),
+                sensor_report.violations,
+            )
+            for v in sensor_report.violations:
+                if v not in all_caught_violations:
+                    all_caught_violations.append(v)
+
+        logger.error(
+            "[Harness Guardrail] 최대 자가복구 횟수(%d회) 초과 -> 미검증 AI 출력을 차단하고 안전한 규칙 기반 요약기로 폴백합니다.",
+            max_repair_rounds,
+        )
+    except Exception as exc:
+        logger.error(
+            "[Harness Guardrail] Gemini 파이프라인 예외 발생(%s) -> 서비스 무중단을 위해 규칙 기반 요약기로 폴백합니다.",
+            exc,
+        )
+        all_caught_violations.append(f"LLM runtime exception fallback: {exc}")
+
+    fallback_issue = build_issue_fallback(
+        raw_items, target_date=target_date, max_items=config.max_items_per_issue
+    )
+    return fallback_issue, "degraded_fallback", llm_attempts, all_caught_violations
+
+
+def build_issue_with_gemini(
+    raw_items: list[RawPolicyItem],
+    config: AppConfig,
+    target_date: date,
+) -> DailyIssue:
+    """하네스 요약기를 호출하여 DailyIssue만 반환하는 호환 래퍼."""
+    issue, _, _, _ = run_harnessed_summarizer(raw_items, config, target_date)
+    return issue
 
 
 def build_issue_fallback(

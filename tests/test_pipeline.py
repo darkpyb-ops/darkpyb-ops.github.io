@@ -1,4 +1,4 @@
-"""수집 파서·중복 방지·요약 검증·정적 웹사이트 빌더 통합 단위 테스트."""
+"""수집 파서·하네스 센서·자가복구 루프·정적 웹사이트 빌더 통합 단위 테스트."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 from src.collectors import (
     clean_html_text,
@@ -17,9 +18,14 @@ from src.collectors import (
     parse_subsidy24_response,
 )
 from src.config import AppConfig
+from src.harness import validate_briefing_contract, validate_site_integrity
 from src.site_builder import build_static_site
 from src.storage import load_all_issues, load_seen_ids, save_issue, save_seen_ids
-from src.summarizer import _enforce_exact_source_metadata, build_issue_fallback
+from src.summarizer import (
+    _enforce_exact_source_metadata,
+    build_issue_fallback,
+    run_harnessed_summarizer,
+)
 
 
 class PipelineUnitTests(unittest.TestCase):
@@ -121,7 +127,134 @@ class PipelineUnitTests(unittest.TestCase):
         self.assertEqual(issue.cards[0].source_url, raw_items[0].url)
         self.assertEqual(issue.cards[0].source_name, raw_items[0].source_name)
 
-    def test_end_to_end_storage_and_site_build(self) -> None:
+    def test_harness_sensor_catches_hallucinated_numbers_and_informal_tone(self) -> None:
+        target_dt = date(2026, 11, 28)
+        raw_items = collect_demo_items(target_dt)
+        hallucinated_draft = {
+            "issue_title": "연말정산 절세 포인트 안내",
+            "opening_note": "오늘의 주요 정책 소식을 전해드립니다.",
+            "cards": [
+                {
+                    "source_item_id": raw_items[0].item_id,
+                    "category": "세금·절세",
+                    "target_tags": ["직장인"],
+                    "headline": "연말정산 체크카드 55% 공제 혜택 확대 안내",
+                    "one_line_summary": "올해부터 최대 1,500만 원까지 공제해!",
+                    "eligibility": "근로소득자 전체",
+                    "key_points": ["체크카드 공제율이 55%로 상향됩니다."],
+                    "action_guide": "홈택스에서 확인하시기 바랍니다.",
+                }
+            ],
+        }
+        report = validate_briefing_contract(hallucinated_draft, raw_items)
+        self.assertFalse(report.passed)
+        joined = "\n".join(report.violations)
+        self.assertIn("55%", joined)
+        self.assertIn("1,500만 원", joined)
+        self.assertIn("반말 어미", joined)
+
+    def test_harness_self_healing_loop_recovers_from_bad_first_draft(self) -> None:
+        target_dt = date(2026, 11, 28)
+        raw_items = collect_demo_items(target_dt)
+        cfg = AppConfig(
+            site_title="테스트 브리핑",
+            site_subtitle="테스트 설명",
+            site_url="https://darkpyb-ops.github.io",
+            site_author="에디터",
+            data_go_kr_api_key="",
+            law_go_kr_oc="",
+            gemini_api_key="dummy-key",
+            gemini_model="gemini-2.5-flash",
+        )
+
+        bad_first_draft = {
+            "issue_title": "연말정산 미리보기 및 절세 점검 안내",
+            "opening_note": "오늘 꼭 챙겨야 할 세금 소식을 전해드립니다.",
+            "cards": [
+                {
+                    "source_item_id": raw_items[0].item_id,
+                    "category": "세금·절세",
+                    "target_tags": ["직장인"],
+                    "headline": "연말정산 미리보기 서비스 개통 안내",
+                    "one_line_summary": "체크카드 공제율이 75%로 적용됩니다.",
+                    "eligibility": "근로소득이 있는 직장인 전체",
+                    "key_points": ["연금저축 합산 연 최대 900만 원 세액공제 대상입니다."],
+                    "action_guide": "국세청 홈택스에서 확인하시기 바랍니다.",
+                }
+            ],
+        }
+        healed_second_draft = {
+            "issue_title": "연말정산 미리보기 및 절세 점검 안내",
+            "opening_note": "오늘 꼭 챙겨야 할 세금 소식을 전해드립니다.",
+            "cards": [
+                {
+                    "source_item_id": raw_items[0].item_id,
+                    "category": "세금·절세",
+                    "target_tags": ["직장인"],
+                    "headline": "연말정산 미리보기 서비스 개통 안내",
+                    "one_line_summary": "체크카드 사용분은 30% 공제율이 적용됩니다.",
+                    "eligibility": "근로소득이 있는 직장인 전체",
+                    "key_points": ["연금저축 합산 연 최대 900만 원 세액공제 대상입니다."],
+                    "action_guide": "국세청 홈택스에서 확인하시기 바랍니다.",
+                }
+            ],
+        }
+
+        with patch(
+            "src.summarizer._call_gemini_json",
+            side_effect=[bad_first_draft, healed_second_draft],
+        ):
+            issue, mode, attempts, caught = run_harnessed_summarizer(
+                raw_items, cfg, target_dt
+            )
+
+        self.assertEqual(mode, "gemini_self_healed")
+        self.assertEqual(attempts, 2)
+        self.assertTrue(any("75%" in v for v in caught))
+        self.assertIn("30%", issue.cards[0].one_line_summary)
+
+    def test_harness_graceful_degradation_blocks_unhealed_hallucination(self) -> None:
+        target_dt = date(2026, 11, 28)
+        raw_items = collect_demo_items(target_dt)
+        cfg = AppConfig(
+            site_title="테스트 브리핑",
+            site_subtitle="테스트 설명",
+            site_url="https://darkpyb-ops.github.io",
+            site_author="에디터",
+            data_go_kr_api_key="",
+            law_go_kr_oc="",
+            gemini_api_key="dummy-key",
+            gemini_model="gemini-2.5-flash",
+        )
+
+        stubborn_bad_draft = {
+            "issue_title": "연말정산 미리보기 안내",
+            "opening_note": "오늘의 세금 소식을 전해드립니다.",
+            "cards": [
+                {
+                    "source_item_id": raw_items[0].item_id,
+                    "category": "세금·절세",
+                    "target_tags": ["직장인"],
+                    "headline": "연말정산 99% 환급 특례 안내",
+                    "one_line_summary": "무조건 99% 환급됩니다.",
+                    "eligibility": "전국민",
+                    "key_points": ["99% 공제율이 적용됩니다."],
+                    "action_guide": "홈택스 확인 바랍니다.",
+                }
+            ],
+        }
+
+        with patch("src.summarizer._call_gemini_json", return_value=stubborn_bad_draft):
+            issue, mode, attempts, caught = run_harnessed_summarizer(
+                raw_items, cfg, target_dt, max_repair_rounds=2
+            )
+
+        self.assertEqual(mode, "degraded_fallback")
+        self.assertEqual(attempts, 3)
+        self.assertTrue(any("99%" in v for v in caught))
+        self.assertNotIn("99%", issue.cards[0].headline)
+
+    def test_end_to_end_storage_site_build_and_integrity_gate(self) -> None:
         target_dt = date(2026, 11, 28)
         seasonal = load_seasonal_items(target_dt)
         self.assertTrue(len(seasonal) >= 1)
@@ -144,7 +277,7 @@ class PipelineUnitTests(unittest.TestCase):
             cfg = AppConfig(
                 site_title="테스트 브리핑",
                 site_subtitle="테스트 설명",
-                site_url="https://tester.github.io/briefing",
+                site_url="https://darkpyb-ops.github.io",
                 site_author="에디터",
                 data_go_kr_api_key="",
                 law_go_kr_oc="",
@@ -153,11 +286,14 @@ class PipelineUnitTests(unittest.TestCase):
             )
             build_static_site(loaded_issues, cfg, output_dir=site_dir)
 
-            self.assertTrue((site_dir / "index.html").exists())
-            self.assertTrue((site_dir / "posts" / "2026-11-28.html").exists())
-            self.assertTrue((site_dir / "feed.xml").exists())
-            self.assertTrue((site_dir / "sitemap.xml").exists())
-            self.assertTrue((site_dir / ".nojekyll").exists())
+            integrity = validate_site_integrity(site_dir)
+            self.assertTrue(integrity.passed, msg=f"Violations: {integrity.violations}")
+
+            # SEO 메타태그 훼손 시 하네스 게이트가 즉시 차단하는지 검증
+            (site_dir / "index.html").write_text("<html><head></head><body></body></html>", encoding="utf-8")
+            broken_integrity = validate_site_integrity(site_dir)
+            self.assertFalse(broken_integrity.passed)
+            self.assertEqual(len(broken_integrity.violations), 2)
 
 
 if __name__ == "__main__":
