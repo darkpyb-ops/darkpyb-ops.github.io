@@ -1,0 +1,164 @@
+"""수집 파서·중복 방지·요약 검증·정적 웹사이트 빌더 통합 단위 테스트."""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+
+from src.collectors import (
+    clean_html_text,
+    collect_demo_items,
+    encode_service_key,
+    load_seasonal_items,
+    parse_law_search_response,
+    parse_policy_news_response,
+    parse_subsidy24_response,
+)
+from src.config import AppConfig
+from src.site_builder import build_static_site
+from src.storage import load_all_issues, load_seen_ids, save_issue, save_seen_ids
+from src.summarizer import _enforce_exact_source_metadata, build_issue_fallback
+
+
+class PipelineUnitTests(unittest.TestCase):
+    def test_encode_service_key_handles_both_encoded_and_decoded(self) -> None:
+        already_encoded = "abc%2Bdef%3D%3D"
+        self.assertEqual(encode_service_key(already_encoded), already_encoded)
+
+        decoded = "abc+def=="
+        self.assertEqual(encode_service_key(decoded), "abc%2Bdef%3D%3D")
+
+    def test_clean_html_text_strips_tags_and_entities(self) -> None:
+        raw = "<p>2026년&nbsp;<strong>연말정산</strong> 안내<br/>입니다.</p>"
+        self.assertEqual(clean_html_text(raw), "2026년 연말정산 안내 입니다.")
+
+    def test_parse_policy_news_xml(self) -> None:
+        sample_xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <response>
+          <body>
+            <NewsItem>
+              <NewsItemId>998877</NewsItemId>
+              <Title><![CDATA[청년 월세 특별지원 신청 기간 연장 안내]]></Title>
+              <DataContents><![CDATA[<p>무주택 청년에게 월 최대 20만 원을 지원합니다.</p>]]></DataContents>
+              <MinisterName>국토교통부</MinisterName>
+              <OriginalUrl>https://www.korea.kr/news/998877</OriginalUrl>
+              <ApproveDate>2026-11-28</ApproveDate>
+            </NewsItem>
+          </body>
+        </response>
+        """
+        parsed = parse_policy_news_response(sample_xml)
+        self.assertEqual(len(parsed), 1)
+        self.assertEqual(parsed[0].item_id, "policynews-998877")
+        self.assertEqual(parsed[0].source_name, "국토교통부")
+        self.assertIn("월 최대 20만 원", parsed[0].summary_raw)
+
+    def test_parse_subsidy24_json(self) -> None:
+        sample_json = """
+        {
+          "data": [
+            {
+              "서비스ID": "GOV001",
+              "서비스명": "출산가구 전기요금 경감 지원",
+              "서비스목적요약": "출산 가구의 에너지 비용 부담 완화",
+              "지원내용": "월 전기요금의 30% 한도 내 감면",
+              "지원대상": "출생일로부터 3년 미만 영아 포함 가구",
+              "신청기한": "상시 신청",
+              "소관기관명": "산업통상자원부",
+              "상세조회URL": "https://www.gov.kr/portal/rcvfvrSvc/dtlEx/GOV001"
+            }
+          ]
+        }
+        """
+        parsed = parse_subsidy24_response(sample_json)
+        self.assertEqual(len(parsed), 1)
+        self.assertEqual(parsed[0].item_id, "gov24-GOV001")
+        self.assertEqual(parsed[0].source_name, "산업통상자원부")
+        self.assertIn("30%", parsed[0].summary_raw)
+
+    def test_parse_law_search_xml(self) -> None:
+        sample_xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <LawSearch>
+          <law>
+            <법령일련번호>260001</법령일련번호>
+            <법령명한글>주택임대차보호법 시행령</법령명한글>
+            <소관부처명>법무부</소관부처명>
+            <시행일자>20261201</시행일자>
+            <제개정구분명>일부개정</제개정구분명>
+            <법령구분명>대통령령</법령구분명>
+            <법령상세링크>/DRF/lawService.do?OC=test&amp;target=eflaw&amp;MST=260001</법령상세링크>
+          </law>
+        </LawSearch>
+        """
+        parsed = parse_law_search_response(sample_xml)
+        self.assertEqual(len(parsed), 1)
+        self.assertIn("2026.12.01", parsed[0].title)
+        self.assertTrue(parsed[0].url.startswith("https://www.law.go.kr/"))
+
+    def test_enforce_exact_source_metadata_prevents_hallucinated_url(self) -> None:
+        target_dt = date(2026, 11, 28)
+        raw_items = collect_demo_items(target_dt)
+        ai_draft = {
+            "issue_title": "테스트 브리핑 제목",
+            "opening_note": "정중한 오프닝 인사입니다.",
+            "cards": [
+                {
+                    "source_item_id": raw_items[0].item_id,
+                    "category": "세금·절세",
+                    "target_tags": ["직장인"],
+                    "headline": "연말정산 미리보기 안내",
+                    "one_line_summary": "홈택스에서 미리 계산하실 수 있습니다.",
+                    "eligibility": "근로소득자",
+                    "key_points": ["총급여 25% 초과분 공제"],
+                    "action_guide": "홈택스 확인 바랍니다.",
+                    "source_url": "https://fake-hallucinated-url.invalid/123",
+                }
+            ],
+        }
+        issue = _enforce_exact_source_metadata(ai_draft, raw_items, target_dt)
+        self.assertEqual(issue.cards[0].source_url, raw_items[0].url)
+        self.assertEqual(issue.cards[0].source_name, raw_items[0].source_name)
+
+    def test_end_to_end_storage_and_site_build(self) -> None:
+        target_dt = date(2026, 11, 28)
+        seasonal = load_seasonal_items(target_dt)
+        self.assertTrue(len(seasonal) >= 1)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            posts_dir = tmp_path / "posts"
+            seen_path = tmp_path / "seen_ids.json"
+            site_dir = tmp_path / "site"
+
+            raw_items = collect_demo_items(target_dt)
+            issue = build_issue_fallback(raw_items, target_dt)
+            save_issue(issue, posts_dir=posts_dir)
+            save_seen_ids([c.source_item_id for c in issue.cards], path=seen_path)
+
+            self.assertEqual(len(load_seen_ids(seen_path)), 3)
+            loaded_issues = load_all_issues(posts_dir)
+            self.assertEqual(len(loaded_issues), 1)
+
+            cfg = AppConfig(
+                site_title="테스트 브리핑",
+                site_subtitle="테스트 설명",
+                site_url="https://tester.github.io/briefing",
+                site_author="에디터",
+                data_go_kr_api_key="",
+                law_go_kr_oc="",
+                gemini_api_key="",
+                gemini_model="gemini-2.5-flash",
+            )
+            build_static_site(loaded_issues, cfg, output_dir=site_dir)
+
+            self.assertTrue((site_dir / "index.html").exists())
+            self.assertTrue((site_dir / "posts" / "2026-11-28.html").exists())
+            self.assertTrue((site_dir / "feed.xml").exists())
+            self.assertTrue((site_dir / "sitemap.xml").exists())
+            self.assertTrue((site_dir / ".nojekyll").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

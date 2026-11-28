@@ -1,0 +1,3 @@
+# 본 프로젝트는 GitHub Actions 장기 무중단 운영 및 의존성 충돌 방지를 위해
+# Python 3.10+ 표준 라이브러리(urllib, json, xml, dataclasses 등)만으로 동작하도록 설계되었습니다.
+# 별도의 외부 pip 패키지 설치가 필요하지 않습니다.
