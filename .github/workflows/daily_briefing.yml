@@ -1,1 +1,105 @@
+name: Daily Policy Briefing & GitHub Pages Deploy
 
+on:
+  schedule:
+    - cron: '30 22 * * *'
+
+  workflow_dispatch:
+    inputs:
+      demo_mode:
+        description: 'API 키 없이 샘플 데이터로 테스트 실행 (--demo)'
+        required: false
+        default: false
+        type: boolean
+      force_regenerate:
+        description: '오늘 날짜 브리핑이 이미 있어도 새로 덮어쓰기 (--force)'
+        required: false
+        default: false
+        type: boolean
+
+  push:
+    branches:
+      - main
+    paths:
+      - 'content/**'
+      - 'src/**'
+      - 'data/**'
+      - '.github/workflows/daily_briefing.yml'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "daily-briefing-pages"
+  cancel-in-progress: false
+
+jobs:
+  generate-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Python 3.12 설정
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 브리핑 수집·요약 및 정적 사이트 빌드
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+          LAW_GO_KR_OC: ${{ secrets.LAW_GO_KR_OC }}
+          SITE_TITLE: ${{ vars.SITE_TITLE || '데일리 생활정책 브리핑' }}
+          SITE_SUBTITLE: ${{ vars.SITE_SUBTITLE || '모르면 놓치는 새로운 법규·세금·정부 혜택을 매일 아침 깔끔하게 요약해 드립니다.' }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "Push 이벤트 감지: 기존 발행 포스트로 정적 사이트만 재빌드합니다."
+            python3 -m src.main --build-only
+          else
+            FLAGS=""
+            if [ "${{ inputs.demo_mode }}" = "true" ]; then
+              FLAGS="$FLAGS --demo"
+            fi
+            if [ "${{ inputs.force_regenerate }}" = "true" ]; then
+              FLAGS="$FLAGS --force"
+            fi
+            python3 -m src.main $FLAGS
+          fi
+
+      - name: 신규 생성된 브리핑 포스트 Git 자동 커밋
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/posts/ data/seen_ids.json
+          if git diff --staged --quiet; then
+            echo "새로 커밋할 변경 사항이 없습니다."
+          else
+            TODAY_KST=$(TZ=Asia/Seoul date +%Y-%m-%d)
+            git commit -m "chore(briefing): publish ${TODAY_KST} daily briefing"
+            git pull --rebase --autostash origin "${{ github.ref_name }}"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+
+      - name: GitHub Pages 설정 확인
+        uses: actions/configure-pages@v5
+
+      - name: GitHub Pages 아티팩트 업로드
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './site'
+
+      - name: GitHub Pages 배포
+        id: deployment
+        uses: actions/deploy-pages@v4
