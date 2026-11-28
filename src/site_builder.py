@@ -592,6 +592,7 @@ def _render_layout(
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google-site-verification" content="WNeliHvJiYr8f5ap7gdINqKD2b3sm8LRc7n4EWnV0GM" />
   <title>{html.escape(page_title)}</title>
   <meta name="description" content="{html.escape(meta_desc)}" />
   <meta property="og:type" content="article" />
@@ -833,10 +834,14 @@ def build_static_site(
     )
     (output_dir / "index.html").write_text(index_html, encoding="utf-8")
 
-    # 3. RSS 2.0 & Sitemap & JSON API 생성
+    # 3. RSS 2.0 & Sitemap & robots.txt & JSON API 생성
     (output_dir / "feed.xml").write_text(_build_rss_xml(issues, config), encoding="utf-8")
     (output_dir / "sitemap.xml").write_text(
         _build_sitemap_xml(issues, config), encoding="utf-8"
+    )
+    (output_dir / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\nSitemap: {config.site_url}/sitemap.xml\n",
+        encoding="utf-8",
     )
     (output_dir / "issues.json").write_text(
         json.dumps([iss.to_dict() for iss in issues[:30]], ensure_ascii=False, indent=2),
