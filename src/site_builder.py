@@ -593,6 +593,7 @@ def _render_layout(
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="WNeliHvJiYr8f5ap7gdINqKD2b3sm8LRc7n4EWnV0GM" />
+  <meta name="naver-site-verification" content="a11534c7d8f9561bf80e0cce91f68e696a94ace6" />
   <title>{html.escape(page_title)}</title>
   <meta name="description" content="{html.escape(meta_desc)}" />
   <meta property="og:type" content="article" />
