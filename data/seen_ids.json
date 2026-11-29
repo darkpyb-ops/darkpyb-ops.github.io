@@ -1,10 +1,15 @@
 {
-  "updated_at": "2026-11-28T20:00:00+09:00",
+  "updated_at": "2026-11-29T13:15:23+09:00",
   "seen_ids": [
     "demo-2026-11-28-yearend-preview",
     "demo-2026-11-28-dividend-separate-tax",
     "demo-2026-11-28-year-end-voucher",
     "demo-2026-11-28-biz-yellow-umbrella",
-    "demo-2026-11-28-foreigner-and-global"
+    "demo-2026-11-28-foreigner-and-global",
+    "gov24-116010000001",
+    "gov24-105100000001",
+    "gov24-119200000010",
+    "gov24-119200000044",
+    "gov24-119200000059"
   ]
 }
