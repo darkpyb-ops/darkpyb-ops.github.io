@@ -20,5 +20,43 @@
     "llm_attempts": 0,
     "violations_caught": [],
     "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-11-28T20:38:45+09:00",
+    "target_date": "2026-11-28",
+    "mode": "demo",
+    "status": "healthy",
+    "candidates_count": 3,
+    "published_cards_count": 3,
+    "llm_attempts": 0,
+    "prompt_tokens_saved_pct": 28.1,
+    "violations_caught": [],
+    "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-11-29T13:00:24+09:00",
+    "target_date": "2026-11-29",
+    "mode": "demo",
+    "status": "healthy",
+    "candidates_count": 3,
+    "published_cards_count": 3,
+    "resolved_model": "demo_local",
+    "llm_attempts": 0,
+    "prompt_tokens_saved_pct": 28.1,
+    "violations_caught": [],
+    "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-11-29T13:10:35+09:00",
+    "target_date": "2026-11-28",
+    "mode": "demo",
+    "status": "healthy",
+    "candidates_count": 5,
+    "published_cards_count": 5,
+    "resolved_model": "demo_local",
+    "llm_attempts": 0,
+    "prompt_tokens_saved_pct": 29.1,
+    "violations_caught": [],
+    "site_integrity_passed": true
   }
 ]

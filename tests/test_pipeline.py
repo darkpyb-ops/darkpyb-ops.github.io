@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.collectors import (
+    classify_domain_bucket,
     clean_html_text,
     collect_demo_items,
     encode_service_key,
@@ -278,9 +279,12 @@ class PipelineUnitTests(unittest.TestCase):
             save_issue(issue, posts_dir=posts_dir)
             save_seen_ids([c.source_item_id for c in issue.cards], path=seen_path)
 
-            self.assertEqual(len(load_seen_ids(seen_path)), 3)
+            self.assertEqual(len(load_seen_ids(seen_path)), 5)
             loaded_issues = load_all_issues(posts_dir)
             self.assertEqual(len(loaded_issues), 1)
+            categories_in_issue = {c.category for c in loaded_issues[0].cards}
+            self.assertIn("소상공인·창업", categories_in_issue)
+            self.assertIn("국내거주 외국인", categories_in_issue)
 
             cfg = AppConfig(
                 site_title="테스트 브리핑",
@@ -290,9 +294,14 @@ class PipelineUnitTests(unittest.TestCase):
                 data_go_kr_api_key="",
                 law_go_kr_oc="",
                 gemini_api_key="",
-                gemini_model="gemini-2.5-flash",
+                gemini_model="gemini-flash-latest",
             )
             build_static_site(loaded_issues, cfg, output_dir=site_dir)
+
+            index_html = (site_dir / "index.html").read_text(encoding="utf-8")
+            self.assertIn('data-chip="소상공인·창업"', index_html)
+            self.assertIn('data-chip="국내거주 외국인"', index_html)
+            self.assertIn('data-chip="해외진출·체류"', index_html)
 
             integrity = validate_site_integrity(site_dir)
             self.assertTrue(integrity.passed, msg=f"Violations: {integrity.violations}")
@@ -379,6 +388,14 @@ class PipelineUnitTests(unittest.TestCase):
         self.assertEqual(attempts, 3)
         self.assertEqual(caught, [])
         self.assertIn("30%", issue.cards[0].one_line_summary)
+
+
+    def test_seasonal_and_domain_buckets_cover_biz_foreigner_and_global(self) -> None:
+        nov_items = load_seasonal_items(date(2026, 11, 29))
+        buckets = {classify_domain_bucket(it) for it in nov_items}
+        self.assertIn("biz", buckets)
+        self.assertIn("foreigner", buckets)
+        self.assertIn("global", buckets)
 
 
 if __name__ == "__main__":

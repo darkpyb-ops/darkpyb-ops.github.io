@@ -44,12 +44,20 @@ ISSUE_RESPONSE_SCHEMA: dict[str, Any] = {
                     },
                     "category": {
                         "type": "STRING",
-                        "enum": ["세금·절세", "지원금·혜택", "법규·제도", "금융·생활"],
+                        "enum": [
+                            "세금·절세",
+                            "지원금·혜택",
+                            "소상공인·창업",
+                            "국내거주 외국인",
+                            "해외진출·체류",
+                            "법규·제도",
+                            "금융·생활",
+                        ],
                     },
                     "target_tags": {
                         "type": "ARRAY",
                         "items": {"type": "STRING"},
-                        "description": "독자가 본인 해당 여부를 3초 만에 알 수 있는 짧은 태그 2~3개 (예: 직장인, 청년, 소상공인, 투자자, 전국민)",
+                        "description": "독자가 본인 해당 여부를 3초 만에 알 수 있는 짧은 태그 2~3개 (예: 직장인, 청년, 소상공인, 국내외국인, 해외취업·수출, 투자자)",
                     },
                     "headline": {
                         "type": "STRING",
@@ -338,14 +346,18 @@ def run_harnessed_summarizer(
     logger.info("[RTK Compactor] 입력 프롬프트 페이로드 %.1f%% 압축 완료", saved_pct)
 
     writer_system = (
-        "당신은 대한민국의 세금, 정부 혜택, 생활 법규를 매일 아침 독자에게 알기 쉽게 정리해 주는 "
-        "신뢰도 높은 뉴스레터·블로그 전문 에디터입니다.\n"
+        "당신은 대한민국의 세금, 정부 혜택, 소상공인 정책, 국내거주 외국인 제도, 해외진출·체류 정보를 "
+        "매일 아침 독자에게 알기 쉽게 정리해 주는 신뢰도 높은 뉴스레터·블로그 전문 에디터입니다.\n"
         "하네스 계약(Contract) 원칙:\n"
         "1. 문체는 정중하고 깔끔한 존댓말('~합니다', '~됩니다', '~바랍니다')로 통일합니다.\n"
         "2. 제공된 원문 JSON에 없는 금액, 세율, 연령, 날짜, 소득 기준을 절대 추측하거나 지어내지 마세요. "
         "원문에 세부 수치가 명시되지 않은 경우 '세부 기준은 원문 공고를 확인하시기 바랍니다'라고 정직하게 안내합니다.\n"
         "3. source_item_id는 반드시 제공된 원문 후보의 item_id를 중복 없이 그대로 사용해야 합니다.\n"
-        f"4. 제공된 후보 중 일반 시민의 가계·절세·권리에 가장 실질적인 도움이 되는 최대 {config.max_items_per_issue}건을 엄선합니다."
+        f"4. 최대 {config.max_items_per_issue}건을 엄선하되, 후보 중에 (A) 일반 가계·직장인 세금·혜택·법규, "
+        "(B) 소상공인·자영업·창업 지원('소상공인·창업' 카테고리), "
+        "(C) 한국 거주 외국인을 위한 비자·체류·생활 정책('국내거주 외국인' 카테고리) 또는 "
+        "외국에 진출·취업·수출·체류하려는 한국인/기업 정보('해외진출·체류' 카테고리)가 포함되어 있다면 "
+        "특정 분야에 치우치지 않도록 고르게 배분하여 선정하세요."
     )
 
     writer_prompt = (
@@ -517,7 +529,7 @@ def build_issue_with_gemini(
 def build_issue_fallback(
     raw_items: list[RawPolicyItem],
     target_date: date,
-    max_items: int = 3,
+    max_items: int = 5,
 ) -> DailyIssue:
     """GEMINI_API_KEY 없이도(--demo 모드 등) 깔끔한 존댓말 브리핑 포맷을 생성하는 규칙 기반 요약기."""
     selected = raw_items[:max_items]
@@ -531,8 +543,15 @@ def build_issue_fallback(
     }
 
     for item in selected:
+        full_blob = f"{item.title} {item.target_raw} {item.source_name} {item.summary_raw}"
         cat = category_map.get(item.source_type, "금융·생활")
-        if any(k in item.title for k in ("바우처", "지원", "보조금", "수당", "패스")):
+        if any(k in full_blob for k in ("외국인", "비자", "체류", "하이코리아", "유학생", "다문화", "출입국")):
+            cat = "국내거주 외국인"
+        elif any(k in full_blob for k in ("해외취업", "해외진출", "수출바우처", "월드잡", "워킹홀리데이", "재외국민", "해외주식")):
+            cat = "해외진출·체류"
+        elif any(k in full_blob for k in ("소상공인", "노란우산", "자영업", "소기업", "정책자금", "희망리턴", "간이과세")):
+            cat = "소상공인·창업"
+        elif any(k in item.title for k in ("바우처", "지원", "보조금", "수당", "패스")):
             cat = "지원금·혜택"
         elif any(k in item.title for k in ("세", "공제", "연말정산", "환급")):
             cat = "세금·절세"
@@ -540,9 +559,19 @@ def build_issue_fallback(
             cat = "법규·제도"
 
         tags: list[str] = []
-        for candidate_tag in ("직장인", "청년", "소상공인", "투자자", "신혼·출산", "주택·임대차"):
-            if candidate_tag.split("·")[0] in f"{item.title} {item.target_raw} {item.summary_raw}":
-                tags.append(candidate_tag)
+        tag_rules = (
+            ("소상공인", ("소상공인", "자영업", "노란우산", "간이과세")),
+            ("국내외국인", ("외국인", "체류", "비자", "하이코리아", "유학생")),
+            ("해외진출", ("해외취업", "해외진출", "수출바우처", "월드잡", "재외국민", "해외주식")),
+            ("직장인", ("직장인", "근로자", "연말정산")),
+            ("청년", ("청년",)),
+            ("투자자", ("투자자", "상장주식", "배당")),
+            ("신혼·출산", ("신혼", "출산")),
+            ("주택·임대차", ("주택", "임대차", "전세", "월세")),
+        )
+        for tag_label, keywords in tag_rules:
+            if any(kw in full_blob for kw in keywords):
+                tags.append(tag_label)
         if not tags:
             tags.append("생활필수")
 

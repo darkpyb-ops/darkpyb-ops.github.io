@@ -17,6 +17,9 @@ KST = timezone(timedelta(hours=9))
 CATEGORY_BADGE_CLASS = {
     "세금·절세": "badge-tax",
     "지원금·혜택": "badge-benefit",
+    "소상공인·창업": "badge-biz",
+    "국내거주 외국인": "badge-foreigner",
+    "해외진출·체류": "badge-global",
     "법규·제도": "badge-law",
     "금융·생활": "badge-finance",
 }
@@ -255,11 +258,17 @@ a:hover {
 
 .badge-tax { background: #dbeafe; color: #1e40af; }
 .badge-benefit { background: #dcfce7; color: #166534; }
+.badge-biz { background: #ccfbf1; color: #0f766e; }
+.badge-foreigner { background: #ffe4e6; color: #be123c; }
+.badge-global { background: #e0e7ff; color: #3730a3; }
 .badge-law { background: #fef3c7; color: #92400e; }
 .badge-finance { background: #ede9fe; color: #5b21b6; }
 
 [data-theme="dark"] .badge-tax { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
 [data-theme="dark"] .badge-benefit { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+[data-theme="dark"] .badge-biz { background: rgba(20, 184, 166, 0.22); color: #5eead4; }
+[data-theme="dark"] .badge-foreigner { background: rgba(244, 63, 94, 0.22); color: #fda4af; }
+[data-theme="dark"] .badge-global { background: rgba(99, 102, 241, 0.24); color: #a5b4fc; }
 [data-theme="dark"] .badge-law { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
 [data-theme="dark"] .badge-finance { background: rgba(139, 92, 246, 0.22); color: #c4b5fd; }
 
@@ -786,16 +795,17 @@ def build_static_site(
             type="search"
             id="search-input"
             class="search-input"
-            placeholder="관심 키워드 검색 (예: 연말정산, 배당, 바우처, 청년, 월세...)"
+            placeholder="관심 키워드 검색 (예: 연말정산, 소상공인, 비자, 해외취업, 수출바우처, 청년...)"
           />
           <div class="chip-row">
             <button class="filter-chip active" type="button" data-chip="ALL">전체 보기</button>
             <button class="filter-chip" type="button" data-chip="세금·절세">세금·절세</button>
             <button class="filter-chip" type="button" data-chip="지원금·혜택">지원금·혜택</button>
+            <button class="filter-chip" type="button" data-chip="소상공인·창업">소상공인·창업</button>
+            <button class="filter-chip" type="button" data-chip="국내거주 외국인">국내거주 외국인</button>
+            <button class="filter-chip" type="button" data-chip="해외진출·체류">해외진출·체류</button>
             <button class="filter-chip" type="button" data-chip="법규·제도">법규·제도</button>
             <button class="filter-chip" type="button" data-chip="금융·생활">금융·생활</button>
-            <button class="filter-chip" type="button" data-chip="직장인">#직장인</button>
-            <button class="filter-chip" type="button" data-chip="청년">#청년</button>
           </div>
         </section>
 

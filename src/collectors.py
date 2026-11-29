@@ -61,7 +61,53 @@ LIFE_RELEVANT_KEYWORDS = (
     "감면",
     "혜택",
     "신청",
+    # 소상공인·창업 특화 키워드
+    "노란우산",
+    "정책자금",
+    "대환대출",
+    "창업",
+    "폐업",
+    "희망리턴",
+    "간이과세",
+    "전통시장",
+    # 국내거주 외국인 특화 키워드
+    "외국인",
+    "비자",
+    "체류",
+    "출입국",
+    "유학생",
+    "다문화",
+    "영주권",
+    "귀화",
+    "하이코리아",
+    # 해외진출·체류 한국인 특화 키워드
+    "해외취업",
+    "해외진출",
+    "수출바우처",
+    "수출",
+    "워킹홀리데이",
+    "재외국민",
+    "재외동포",
+    "영사",
+    "월드잡",
+    "해외주식",
 )
+
+BIZ_KEYWORDS = ("소상공인", "자영업", "노란우산", "정책자금", "소진공", "폐업", "희망리턴", "간이과세", "창업", "점포", "전통시장")
+FOREIGNER_KEYWORDS = ("외국인", "체류", "출입국", "비자", "하이코리아", "다문화", "유학생", "귀화", "영주권", "외국국적동포")
+GLOBAL_KEYWORDS = ("해외취업", "해외진출", "수출바우처", "수출", "월드잡", "워킹홀리데이", "재외국민", "재외동포", "영사", "해외주식", "해외체류", "KOTRA")
+
+
+def classify_domain_bucket(item: RawPolicyItem) -> str:
+    """후보 항목을 4대 타겟 도메인(외국인 / 해외진출 / 소상공인 / 일반생활)으로 분류합니다."""
+    blob = f"{item.title} {item.target_raw} {item.source_name} {item.summary_raw[:300]}"
+    if any(kw in blob for kw in FOREIGNER_KEYWORDS):
+        return "foreigner"
+    if any(kw in blob for kw in GLOBAL_KEYWORDS):
+        return "global"
+    if any(kw in blob for kw in BIZ_KEYWORDS):
+        return "biz"
+    return "general"
 
 CEREMONIAL_EXCLUDE_KEYWORDS = (
     "장관 동정",
@@ -370,10 +416,10 @@ def collect_live_items(
     if config.data_go_kr_api_key:
         encoded_key = encode_service_key(config.data_go_kr_api_key)
 
-        # 1-A. 문화체육관광부 정책브리핑 정책뉴스 API
+        # 1-A. 문화체육관광부 정책브리핑 정책뉴스 API (전 부처 보도자료 60건 스캔)
         policy_url = (
             "https://apis.data.go.kr/1371000/policyNewsService2/policyNewsList2"
-            f"?serviceKey={encoded_key}&pageNo=1&numOfRows=30"
+            f"?serviceKey={encoded_key}&pageNo=1&numOfRows=60"
         )
         try:
             xml_or_json = _http_get_text(policy_url)
@@ -383,18 +429,29 @@ def collect_live_items(
         except Exception as exc:
             logger.warning("정책브리핑 API 호출 실패 (다음 소스로 계속 진행): %s", exc)
 
-        # 1-B. 행정안전부 대한민국 공공서비스(혜택) 보조금24 API
-        gov24_url = (
-            "https://api.odcloud.kr/api/gov24/v3/serviceList"
-            f"?serviceKey={encoded_key}&page=1&perPage=30&returnType=JSON"
-        )
-        try:
-            gov24_json = _http_get_text(gov24_url)
-            parsed_gov24 = parse_subsidy24_response(gov24_json)
-            logger.info("보조금24 API 수집 성공: %d건", len(parsed_gov24))
-            candidates.extend(parsed_gov24)
-        except Exception as exc:
-            logger.warning("보조금24 API 호출 실패 (다음 소스로 계속 진행): %s", exc)
+        # 1-B. 행정안전부 보조금24 API (일반 혜택 + 소상공인·외국인·해외 타겟 검색 병행)
+        gov24_queries = [
+            ("보조금24 일반", f"?serviceKey={encoded_key}&page=1&perPage=30&returnType=JSON"),
+        ]
+        for kw_label, kw in (("소상공인", "소상공인"), ("국내외국인", "외국인"), ("해외진출", "해외")):
+            cond_param = urllib.parse.quote("cond[서비스명::LIKE]", safe="")
+            kw_encoded = urllib.parse.quote(kw, safe="")
+            gov24_queries.append(
+                (
+                    f"보조금24({kw_label})",
+                    f"?serviceKey={encoded_key}&page=1&perPage=15&returnType=JSON&{cond_param}={kw_encoded}",
+                )
+            )
+
+        for q_label, q_str in gov24_queries:
+            gov24_url = f"https://api.odcloud.kr/api/gov24/v3/serviceList{q_str}"
+            try:
+                gov24_json = _http_get_text(gov24_url)
+                parsed_gov24 = parse_subsidy24_response(gov24_json)
+                logger.info("%s API 수집 성공: %d건", q_label, len(parsed_gov24))
+                candidates.extend(parsed_gov24)
+            except Exception as exc:
+                logger.warning("%s API 호출 실패 (다음 소스로 계속 진행): %s", q_label, exc)
     else:
         logger.info("DATA_GO_KR_API_KEY 미설정: 부처 공식 RSS 및 시즌 세무 캘린더를 우선 탐색합니다.")
 
@@ -448,8 +505,35 @@ def collect_live_items(
         fresh_items.append((relevance, item))
 
     fresh_items.sort(key=lambda pair: pair[0], reverse=True)
-    # AI 요약기에 전달할 상위 12개 후보 반환 (토큰 절약 + 선별 품질 극대화)
-    return [item for _, item in fresh_items[:12]]
+
+    # 도메인 균형 쿼터 선별: 일반 가계·세금뿐 아니라 소상공인, 국내거주 외국인, 해외진출 후보가 고르게 AI에 전달되도록 보장
+    buckets: dict[str, list[RawPolicyItem]] = {
+        "general": [],
+        "biz": [],
+        "foreigner": [],
+        "global": [],
+    }
+    for _, item in fresh_items:
+        buckets[classify_domain_bucket(item)].append(item)
+
+    balanced: list[RawPolicyItem] = []
+    picked_ids: set[str] = set()
+    domain_quotas = (("general", 6), ("biz", 4), ("foreigner", 3), ("global", 3))
+    for domain_key, quota in domain_quotas:
+        for item in buckets[domain_key][:quota]:
+            if item.item_id not in picked_ids:
+                balanced.append(item)
+                picked_ids.add(item.item_id)
+
+    # 남은 슬롯(최대 16건)은 전체 점수 상위 항목으로 보충
+    for _, item in fresh_items:
+        if len(balanced) >= 16:
+            break
+        if item.item_id not in picked_ids:
+            balanced.append(item)
+            picked_ids.add(item.item_id)
+
+    return balanced
 
 
 def collect_demo_items(target_date: date) -> list[RawPolicyItem]:
@@ -500,6 +584,34 @@ def collect_demo_items(target_date: date) -> list[RawPolicyItem]:
             target_raw="문화누리카드, 청년문화예술패스 등 정부 바우처 수혜자",
             period_raw="2026년 12월 31일 23:59 사용 마감",
             url="https://www.gov.kr",
+            published_at=ds,
+        ),
+        RawPolicyItem(
+            item_id=f"demo-{ds}-biz-yellow-umbrella",
+            source_type="subsidy24",
+            source_name="중소벤처기업부·중소기업중앙회",
+            title="소상공인 노란우산공제 연내 부금 납입 및 최대 600만 원 소득공제 점검",
+            summary_raw=(
+                "개인사업자 및 소기업 대표자가 가입하는 노란우산공제는 연간 납입 부금에 대해 사업소득 구간별로 연 최대 200만 원부터 "
+                "600만 원까지 소득공제 혜택을 제공합니다. 올해 귀속분 소득공제를 받으려면 12월 31일 이전에 가입 및 부금 납입을 마쳐야 합니다."
+            ),
+            target_raw="전국 소상공인·자영업자 및 소기업 대표자",
+            period_raw="2026년 12월 31일 이전 납입분 반영",
+            url="https://www.8899.or.kr",
+            published_at=ds,
+        ),
+        RawPolicyItem(
+            item_id=f"demo-{ds}-foreigner-and-global",
+            source_type="policy_news",
+            source_name="법무부 하이코리아 / 한국산업인력공단 월드잡플러스",
+            title="국내 체류 외국인 전입 15일 내 신고 의무 및 청년 해외취업정착지원금 사전 구직등록 안내",
+            summary_raw=(
+                "국내 거주 등록외국인이 이사 등으로 체류지를 변경한 경우 전입일로부터 15일 이내에 시·군·구청 또는 하이코리아에서 체류지 변경신고를 해야 과태료를 막을 수 있습니다. "
+                "한편 해외취업을 준비하는 만 34세 이하 대한민국 청년은 근로계약 체결 전 월드잡플러스에 사전 구직등록을 완료해야 해외취업정착지원금 신청 자격이 부여됩니다."
+            ),
+            target_raw="국내 거주 등록외국인 및 해외취업 희망 대한민국 청년",
+            period_raw="체류지 변경 후 15일 이내 / 해외 근로계약 전 사전 등록",
+            url="https://www.hikorea.go.kr",
             published_at=ds,
         ),
     ]
