@@ -24,6 +24,7 @@ on:
       - 'content/**'
       - 'src/**'
       - 'data/**'
+      - 'tests/**'
       - '.github/workflows/daily_briefing.yml'
 
 permissions:
@@ -36,12 +37,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  generate-and-deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
       - name: 저장소 체크아웃
         uses: actions/checkout@v4
@@ -53,18 +50,21 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: 브리핑 수집·요약 및 정적 사이트 빌드
+      - name: 하네스 사전 센서 게이트 (단위 테스트 검증)
+        run: python3 -m unittest discover -s tests -v
+
+      - name: 브리핑 수집·하네스 검증 요약 및 정적 사이트 빌드
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
           LAW_GO_KR_OC: ${{ secrets.LAW_GO_KR_OC }}
           SITE_TITLE: ${{ vars.SITE_TITLE || '데일리 생활정책 브리핑' }}
-          SITE_SUBTITLE: ${{ vars.SITE_SUBTITLE || '모르면 놓치는 새로운 법규·세금·정부 혜택을 매일 아침 깔끔하게 요약해 드립니다.' }}
+          SITE_SUBTITLE: ${{ vars.SITE_SUBTITLE || '세금·정부 혜택부터 소상공인 지원, 국내거주 외국인·해외진출 정책까지 매일 아침 깔끔하게 요약해 드립니다.' }}
           SITE_URL: ${{ vars.SITE_URL }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-flash-latest' }}
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            echo "Push 이벤트 감지: 기존 발행 포스트로 정적 사이트만 재빌드합니다."
+            echo "Push 이벤트 감지: 기존 발행 포스트로 정적 사이트 재빌드 및 무결성 검사를 수행합니다."
             python3 -m src.main --build-only
           else
             FLAGS=""
@@ -77,12 +77,12 @@ jobs:
             python3 -m src.main $FLAGS
           fi
 
-      - name: 신규 생성된 브리핑 포스트 Git 자동 커밋
+      - name: 신규 생성된 브리핑 포스트 및 하네스 텔레메트리 Git 자동 커밋
         if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add content/posts/ data/seen_ids.json
+          git add content/posts/ data/seen_ids.json data/harness_history.json
           if git diff --staged --quiet; then
             echo "새로 커밋할 변경 사항이 없습니다."
           else
@@ -96,10 +96,18 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: GitHub Pages 아티팩트 업로드
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: './site'
+          include-hidden-files: true
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: GitHub Pages 배포
         id: deployment
         uses: actions/deploy-pages@v4
