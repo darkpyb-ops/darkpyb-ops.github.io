@@ -118,12 +118,21 @@ _EXCLUDED_MODEL_KEYWORDS = (
     "lyria",
 )
 
+_RETIRED_MODEL_NAMES = {
+    "gemini-1.5-flash",
+    "gemini-1.5-pro",
+    "gemini-2.0-flash-exp",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-preview",
+}
+
 STATIC_FALLBACK_MODELS = (
     "gemini-flash-latest",
     "gemini-3.8-flash",
     "gemini-3.5-flash",
-    "gemini-3-flash-preview",
     "gemini-3.5-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3-flash-preview",
     "gemini-2.0-flash",
 )
 
@@ -153,7 +162,7 @@ def list_supported_gemini_models(api_key: str, timeout: int = 15) -> list[str]:
             continue
         raw_name = str(entry.get("name", "")).strip()
         mid = raw_name.removeprefix("models/")
-        if not mid.startswith("gemini-"):
+        if not mid.startswith("gemini-") or mid in _RETIRED_MODEL_NAMES:
             continue
         lower_mid = mid.lower()
         if any(skip in lower_mid for skip in _EXCLUDED_MODEL_KEYWORDS):
@@ -165,7 +174,9 @@ def list_supported_gemini_models(api_key: str, timeout: int = 15) -> list[str]:
 def rank_gemini_models(available_models: list[str], preferred_model: str) -> list[str]:
     """사용 가능한 모델 목록을 최신 Flash 우선순위로 정렬합니다 (단종되어 목록에 없는 모델은 자동 제외)."""
     clean_pref = preferred_model.strip().removeprefix("models/")
-    unique_models = list(dict.fromkeys(available_models))
+    if clean_pref in _RETIRED_MODEL_NAMES:
+        clean_pref = ""
+    unique_models = [m for m in dict.fromkeys(available_models) if m not in _RETIRED_MODEL_NAMES]
 
     def _sort_key(mid: str) -> tuple[int, int, int, str]:
         ver_match = re.match(r"^gemini-(\d+)(?:\.(\d+))?", mid)
@@ -222,15 +233,16 @@ def resolve_candidate_models(api_key: str, preferred_model: str) -> list[str]:
                     ranked[0],
                     len(ranked),
                 )
-            return ranked[:5]
+            return ranked[:8]
     except Exception as exc:
         logger.warning(
             "[Harness Model Resolver] ListModels 사전 조회 건너뜀(%s) -> 다중 모델 폴백 체인을 사용합니다.",
             exc,
         )
 
-    fallback_chain = ([clean_pref] if clean_pref else []) + list(STATIC_FALLBACK_MODELS)
-    return list(dict.fromkeys(fallback_chain))[:5]
+    valid_pref = [clean_pref] if (clean_pref and clean_pref not in _RETIRED_MODEL_NAMES) else []
+    fallback_chain = valid_pref + list(STATIC_FALLBACK_MODELS)
+    return list(dict.fromkeys(fallback_chain))[:8]
 
 
 def _call_gemini_json(
@@ -394,6 +406,7 @@ def run_harnessed_summarizer(
 
         while active_model_idx < len(candidate_models):
             chosen_model = candidate_models[active_model_idx]
+            _LAST_RESOLVED_MODEL = chosen_model
             llm_attempts += 1
             try:
                 result = call_with_exponential_backoff(
@@ -404,13 +417,17 @@ def run_harnessed_summarizer(
                         user_prompt=prompt_text,
                         temperature=temp,
                     ),
+                    max_attempts=2,
+                    base_delay_sec=1.5,
                     operation_name=f"{op_label} ({chosen_model})",
                 )
-                _LAST_RESOLVED_MODEL = chosen_model
                 return result
             except urllib.error.HTTPError as exc:
                 last_err = exc
-                if exc.code in (404, 400, 429) and active_model_idx + 1 < len(candidate_models):
+                if (
+                    exc.code in (400, 404, 429, 500, 502, 503, 504)
+                    and active_model_idx + 1 < len(candidate_models)
+                ):
                     next_model = candidate_models[active_model_idx + 1]
                     logger.warning(
                         "[Harness Model Switch] '%s' 호출 실패(HTTP %d) -> 차순위 모델 '%s'(으)로 자동 전환합니다.",
