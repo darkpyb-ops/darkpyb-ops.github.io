@@ -26,7 +26,15 @@ logger = logging.getLogger(__name__)
 
 KST = timezone(timedelta(hours=9))
 HARNESS_HISTORY_PATH = DATA_DIR / "harness_history.json"
-VALID_CATEGORIES = {"세금·절세", "지원금·혜택", "법규·제도", "금융·생활"}
+VALID_CATEGORIES = {
+    "세금·절세",
+    "지원금·혜택",
+    "소상공인·창업",
+    "국내거주 외국인",
+    "해외진출·체류",
+    "법규·제도",
+    "금융·생활",
+}
 
 # 세금·지원금·법규에서 환각 시 치명적인 핵심 수치 단위 (퍼센트, 금액, 연령)
 CRITICAL_NUMBER_PATTERN = re.compile(
@@ -66,7 +74,9 @@ class HarnessRunTelemetry:
     status: str  # "healthy" | "healed" | "fallback"
     candidates_count: int
     published_cards_count: int
+    resolved_model: str = ""
     llm_attempts: int = 0
+    prompt_tokens_saved_pct: float = 0.0
     violations_caught: list[str] = field(default_factory=list)
     site_integrity_passed: bool = True
 
@@ -83,7 +93,7 @@ def _extract_normalized_numbers(text: str) -> set[str]:
 def validate_briefing_contract(
     draft_dict: dict[str, Any],
     raw_items: list[RawPolicyItem],
-    max_items: int = 3,
+    max_items: int = 5,
 ) -> SensorReport:
     """LLM이 생성한 브리핑 JSON을 원문과 대조하여 결정론적으로 검증합니다."""
     violations: list[str] = []
@@ -298,6 +308,47 @@ def record_harness_telemetry(
         encoding="utf-8",
     )
     return updated
+
+
+BOILERPLATE_TAIL_PATTERN = re.compile(
+    r"(?:담당\s*부서|자료\s*문의|문의처)\s*[:：].*$"
+)
+
+
+def compact_raw_items_for_llm(raw_items: list[RawPolicyItem]) -> tuple[str, float]:
+    """RTK(Token Killer) 원칙을 런타임 프롬프트에 적용해 불필요한 공백·빈 키·담당자 연락처 노이즈·URL을 압축합니다.
+
+    Returns:
+        (압축된 JSON 문자열, 절감 비율 %)
+    """
+    verbose_json = json.dumps(
+        [item.to_dict() for item in raw_items], ensure_ascii=False, indent=2
+    )
+    compact_list: list[dict[str, str]] = []
+    for item in raw_items:
+        summary_clean = BOILERPLATE_TAIL_PATTERN.sub("", item.summary_raw)
+        summary_clean = re.sub(r"\s+", " ", summary_clean).strip()[:900]
+        entry: dict[str, str] = {
+            "item_id": item.item_id,
+            "src": item.source_name,
+            "title": item.title,
+            "body": summary_clean,
+        }
+        if item.target_raw:
+            entry["target"] = re.sub(r"\s+", " ", item.target_raw).strip()[:300]
+        if item.period_raw:
+            entry["period"] = re.sub(r"\s+", " ", item.period_raw).strip()[:150]
+        compact_list.append(entry)
+
+    compact_json = json.dumps(
+        compact_list, ensure_ascii=False, separators=(",", ":")
+    )
+    saved_pct = (
+        round((1.0 - len(compact_json) / len(verbose_json)) * 100.0, 1)
+        if verbose_json
+        else 0.0
+    )
+    return compact_json, max(0.0, saved_pct)
 
 
 def now_kst_iso() -> str:

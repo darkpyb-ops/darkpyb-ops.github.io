@@ -4,13 +4,18 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from src.config import AppConfig
-from src.harness import call_with_exponential_backoff, validate_briefing_contract
+from src.harness import (
+    call_with_exponential_backoff,
+    compact_raw_items_for_llm,
+    validate_briefing_contract,
+)
 from src.models import BriefingCard, DailyIssue, RawPolicyItem
 
 logger = logging.getLogger(__name__)
@@ -85,6 +90,141 @@ ISSUE_RESPONSE_SCHEMA: dict[str, Any] = {
 }
 
 
+_EXCLUDED_MODEL_KEYWORDS = (
+    "tts",
+    "image",
+    "imagen",
+    "veo",
+    "embedding",
+    "audio",
+    "live",
+    "robotics",
+    "computer-use",
+    "aqa",
+    "vision",
+    "learnlm",
+    "thinking",
+    "gemma",
+    "bison",
+    "gecko",
+    "lyria",
+)
+
+STATIC_FALLBACK_MODELS = (
+    "gemini-flash-latest",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash",
+    "gemini-3-flash-preview",
+    "gemini-3.5-flash-lite",
+    "gemini-2.0-flash",
+)
+
+_LAST_RESOLVED_MODEL: str = ""
+
+
+def get_last_resolved_model() -> str:
+    """직전 하네스 요약 실행에서 최종 선택·성공한 Gemini 모델 ID를 반환합니다."""
+    return _LAST_RESOLVED_MODEL
+
+
+def list_supported_gemini_models(api_key: str, timeout: int = 15) -> list[str]:
+    """Google AI Studio v1beta ListModels 엔드포인트를 조회해 현재 키에서 실제 호출 가능한 텍스트 생성 모델 목록을 가져옵니다."""
+    endpoint = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100"
+    req = urllib.request.Request(
+        endpoint,
+        headers={"x-goog-api-key": api_key},
+        method="GET",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+
+    supported: list[str] = []
+    for entry in data.get("models", []):
+        methods = entry.get("supportedGenerationMethods", [])
+        if "generateContent" not in methods:
+            continue
+        raw_name = str(entry.get("name", "")).strip()
+        mid = raw_name.removeprefix("models/")
+        if not mid.startswith("gemini-"):
+            continue
+        lower_mid = mid.lower()
+        if any(skip in lower_mid for skip in _EXCLUDED_MODEL_KEYWORDS):
+            continue
+        supported.append(mid)
+    return supported
+
+
+def rank_gemini_models(available_models: list[str], preferred_model: str) -> list[str]:
+    """사용 가능한 모델 목록을 최신 Flash 우선순위로 정렬합니다 (단종되어 목록에 없는 모델은 자동 제외)."""
+    clean_pref = preferred_model.strip().removeprefix("models/")
+    unique_models = list(dict.fromkeys(available_models))
+
+    def _sort_key(mid: str) -> tuple[int, int, int, str]:
+        ver_match = re.match(r"^gemini-(\d+)(?:\.(\d+))?", mid)
+        major = int(ver_match.group(1)) if ver_match else 0
+        minor = int(ver_match.group(2)) if (ver_match and ver_match.group(2)) else 0
+
+        if mid == clean_pref:
+            tier = 0
+        elif (
+            "flash" in mid
+            and "lite" not in mid
+            and "preview" not in mid
+            and "exp" not in mid
+            and mid != "gemini-flash-latest"
+        ):
+            tier = 1
+        elif mid == "gemini-flash-latest":
+            tier = 2
+        elif "flash" in mid and "lite" not in mid and "exp" not in mid:
+            tier = 3
+        elif "flash" in mid and "lite" in mid and "exp" not in mid:
+            tier = 4
+        elif "pro" in mid and "exp" not in mid:
+            tier = 5
+        else:
+            tier = 6
+
+        return (tier, -major, -minor, mid)
+
+    unique_models.sort(key=_sort_key)
+    return unique_models
+
+
+def resolve_candidate_models(api_key: str, preferred_model: str) -> list[str]:
+    """실시간 ListModels 조회 결과와 정적 폴백 후보를 결합해 안전한 모델 후보 리스트를 반환합니다."""
+    clean_pref = preferred_model.strip().removeprefix("models/")
+    # 단위 테스트용 더미 키 환경에서는 네트워크 조회 없이 즉시 반환
+    if not api_key or api_key == "dummy-key":
+        return [clean_pref or "gemini-flash-latest"]
+
+    try:
+        live_models = list_supported_gemini_models(api_key)
+        if live_models:
+            ranked = rank_gemini_models(live_models, clean_pref)
+            if clean_pref and clean_pref not in live_models:
+                logger.warning(
+                    "[Harness Model Resolver] 요청된 모델 '%s'이(가) 현재 v1beta 지원 목록에 없어 가용 최적 모델 '%s'(으)로 자동 교체합니다.",
+                    clean_pref,
+                    ranked[0],
+                )
+            else:
+                logger.info(
+                    "[Harness Model Resolver] 가용 Gemini 모델 확인 완료 (1순위: %s, 후보 %d개)",
+                    ranked[0],
+                    len(ranked),
+                )
+            return ranked[:5]
+    except Exception as exc:
+        logger.warning(
+            "[Harness Model Resolver] ListModels 사전 조회 건너뜀(%s) -> 다중 모델 폴백 체인을 사용합니다.",
+            exc,
+        )
+
+    fallback_chain = ([clean_pref] if clean_pref else []) + list(STATIC_FALLBACK_MODELS)
+    return list(dict.fromkeys(fallback_chain))[:5]
+
+
 def _call_gemini_json(
     api_key: str,
     model: str,
@@ -93,8 +233,9 @@ def _call_gemini_json(
     temperature: float = 0.2,
 ) -> dict[str, Any]:
     """외부 SDK 의존성 없이 Gemini v1beta generateContent REST API를 호출합니다."""
+    clean_model = model.strip().removeprefix("models/")
     endpoint = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        f"https://generativelanguage.googleapis.com/v1beta/models/{clean_model}:generateContent"
     )
     payload = {
         "systemInstruction": {"parts": [{"text": system_instruction}]},
@@ -115,12 +256,20 @@ def _call_gemini_json(
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=45) as resp:
-        resp_data = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            resp_data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        try:
+            err_detail = exc.read().decode("utf-8", errors="replace").strip()[:240]
+        except Exception:
+            err_detail = ""
+        exc.msg = f"{exc.msg} [model={clean_model}] {err_detail}".strip()
+        raise
 
     candidates = resp_data.get("candidates", [])
     if not candidates:
-        raise RuntimeError(f"Gemini 응답에 candidates가 없습니다: {resp_data}")
+        raise RuntimeError(f"Gemini 응답에 candidates가 없습니다 ({clean_model}): {resp_data}")
     text_out = candidates[0]["content"]["parts"][0]["text"]
     return json.loads(text_out)
 
@@ -185,11 +334,8 @@ def run_harnessed_summarizer(
     Returns:
         (DailyIssue, mode, llm_attempts, caught_violations)
     """
-    raw_json_str = json.dumps(
-        [item.to_dict() for item in raw_items],
-        ensure_ascii=False,
-        indent=2,
-    )
+    raw_json_str, saved_pct = compact_raw_items_for_llm(raw_items)
+    logger.info("[RTK Compactor] 입력 프롬프트 페이로드 %.1f%% 압축 완료", saved_pct)
 
     writer_system = (
         "당신은 대한민국의 세금, 정부 혜택, 생활 법규를 매일 아침 독자에게 알기 쉽게 정리해 주는 "
@@ -217,21 +363,63 @@ def run_harnessed_summarizer(
         "3. 어색한 번역투나 과장된 표현을 품격 있는 존댓말 브리핑 문체로 다듬으세요."
     )
 
+    global _LAST_RESOLVED_MODEL
     llm_attempts = 0
     all_caught_violations: list[str] = []
+    candidate_models = resolve_candidate_models(config.gemini_api_key, config.gemini_model)
+    active_model_idx = 0
+    _LAST_RESOLVED_MODEL = candidate_models[0]
+
+    def _call_with_model_cascade(
+        system_inst: str,
+        prompt_text: str,
+        temp: float,
+        op_label: str,
+    ) -> dict[str, Any]:
+        nonlocal llm_attempts, active_model_idx
+        global _LAST_RESOLVED_MODEL
+        last_err: Exception | None = None
+
+        while active_model_idx < len(candidate_models):
+            chosen_model = candidate_models[active_model_idx]
+            llm_attempts += 1
+            try:
+                result = call_with_exponential_backoff(
+                    lambda cm=chosen_model: _call_gemini_json(
+                        api_key=config.gemini_api_key,
+                        model=cm,
+                        system_instruction=system_inst,
+                        user_prompt=prompt_text,
+                        temperature=temp,
+                    ),
+                    operation_name=f"{op_label} ({chosen_model})",
+                )
+                _LAST_RESOLVED_MODEL = chosen_model
+                return result
+            except urllib.error.HTTPError as exc:
+                last_err = exc
+                if exc.code in (404, 400, 429) and active_model_idx + 1 < len(candidate_models):
+                    next_model = candidate_models[active_model_idx + 1]
+                    logger.warning(
+                        "[Harness Model Switch] '%s' 호출 실패(HTTP %d) -> 차순위 모델 '%s'(으)로 자동 전환합니다.",
+                        chosen_model,
+                        exc.code,
+                        next_model,
+                    )
+                    active_model_idx += 1
+                    continue
+                raise
+
+        assert last_err is not None
+        raise last_err
 
     try:
-        logger.info("[Harness] Gemini 1차 브리핑 초안 작성 중 (모델: %s)...", config.gemini_model)
-        llm_attempts += 1
-        current_draft = call_with_exponential_backoff(
-            lambda: _call_gemini_json(
-                api_key=config.gemini_api_key,
-                model=config.gemini_model,
-                system_instruction=writer_system,
-                user_prompt=writer_prompt,
-                temperature=0.2,
-            ),
-            operation_name="Gemini Writer Pass",
+        logger.info(
+            "[Harness] Gemini 1차 브리핑 초안 작성 중 (선택 모델: %s)...",
+            candidate_models[active_model_idx],
+        )
+        current_draft = _call_with_model_cascade(
+            writer_system, writer_prompt, 0.2, "Gemini Writer Pass"
         )
 
         # 1차 초안에 대한 결정론적 센서 검사
@@ -254,26 +442,22 @@ def run_harnessed_summarizer(
             )
             verifier_prompt = (
                 f"[원문 데이터]\n{raw_json_str}\n\n"
-                f"[현재 초안]\n{json.dumps(current_draft, ensure_ascii=False, indent=2)}"
+                f"[현재 초안]\n{json.dumps(current_draft, ensure_ascii=False, separators=(',', ':'))}"
                 f"{sensor_feedback_block}\n\n"
                 "위 초안을 원문과 대조 검수하여 모든 계약을 충족하는 최종 확정본 JSON을 출력하세요."
             )
 
             logger.info(
-                "[Harness] Gemini 검증·자가복구 패스 실행 중 (라운드 %d/%d)...",
+                "[Harness] Gemini 검증·자가복구 패스 실행 중 (라운드 %d/%d, 모델: %s)...",
                 repair_round,
                 max_repair_rounds,
+                candidate_models[active_model_idx],
             )
-            llm_attempts += 1
-            current_draft = call_with_exponential_backoff(
-                lambda vp=verifier_prompt: _call_gemini_json(
-                    api_key=config.gemini_api_key,
-                    model=config.gemini_model,
-                    system_instruction=verifier_system,
-                    user_prompt=vp,
-                    temperature=0.0,
-                ),
-                operation_name=f"Gemini Verifier Round {repair_round}",
+            current_draft = _call_with_model_cascade(
+                verifier_system,
+                verifier_prompt,
+                0.0,
+                f"Gemini Verifier Round {repair_round}",
             )
 
             sensor_report = validate_briefing_contract(

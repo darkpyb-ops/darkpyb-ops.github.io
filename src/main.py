@@ -12,13 +12,18 @@ from src.collectors import collect_demo_items, collect_live_items
 from src.config import CONTENT_POSTS_DIR, AppConfig
 from src.harness import (
     HarnessRunTelemetry,
+    compact_raw_items_for_llm,
     now_kst_iso,
     record_harness_telemetry,
     validate_site_integrity,
 )
 from src.site_builder import build_static_site
 from src.storage import load_all_issues, load_seen_ids, save_issue, save_seen_ids
-from src.summarizer import build_issue_fallback, run_harnessed_summarizer
+from src.summarizer import (
+    build_issue_fallback,
+    get_last_resolved_model,
+    run_harnessed_summarizer,
+)
 
 KST = timezone(timedelta(hours=9))
 
@@ -112,10 +117,16 @@ def main(argv: list[str] | None = None) -> int:
 
     llm_attempts = 0
     caught_violations: list[str] = []
+    resolved_model = "rule_based_fallback"
 
     if config.gemini_api_key and not args.demo:
         issue, mode, llm_attempts, caught_violations = run_harnessed_summarizer(
             raw_items, config, target_date
+        )
+        resolved_model = (
+            get_last_resolved_model()
+            if mode != "degraded_fallback"
+            else f"fallback(attempted:{get_last_resolved_model()})"
         )
         status = (
             "fallback"
@@ -134,6 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         mode = "demo" if args.demo else "degraded_fallback"
         status = "healthy" if args.demo else "fallback"
+        resolved_model = "demo_local" if args.demo else "rule_based_fallback"
 
     json_path, md_path = save_issue(issue)
     logging.info("포스트 저장 완료: %s, %s", json_path, md_path)
@@ -141,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
     published_ids = [card.source_item_id for card in issue.cards if card.source_item_id]
     save_seen_ids(seen_list + published_ids)
 
+    _, saved_pct = compact_raw_items_for_llm(raw_items)
     telemetry = HarnessRunTelemetry(
         run_at_kst=now_kst_iso(),
         target_date=target_date.isoformat(),
@@ -148,7 +161,9 @@ def main(argv: list[str] | None = None) -> int:
         status=status,
         candidates_count=len(raw_items),
         published_cards_count=len(issue.cards),
+        resolved_model=resolved_model,
         llm_attempts=llm_attempts,
+        prompt_tokens_saved_pct=saved_pct,
         violations_caught=caught_violations,
         site_integrity_passed=True,
     )

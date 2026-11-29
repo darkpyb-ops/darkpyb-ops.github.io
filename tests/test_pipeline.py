@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import io
 import tempfile
 import unittest
+import urllib.error
 from datetime import date
 from pathlib import Path
 from unittest.mock import patch
@@ -18,12 +20,18 @@ from src.collectors import (
     parse_subsidy24_response,
 )
 from src.config import AppConfig
-from src.harness import validate_briefing_contract, validate_site_integrity
+from src.harness import (
+    compact_raw_items_for_llm,
+    validate_briefing_contract,
+    validate_site_integrity,
+)
 from src.site_builder import build_static_site
 from src.storage import load_all_issues, load_seen_ids, save_issue, save_seen_ids
 from src.summarizer import (
     _enforce_exact_source_metadata,
     build_issue_fallback,
+    get_last_resolved_model,
+    rank_gemini_models,
     run_harnessed_summarizer,
 )
 
@@ -294,6 +302,83 @@ class PipelineUnitTests(unittest.TestCase):
             broken_integrity = validate_site_integrity(site_dir)
             self.assertFalse(broken_integrity.passed)
             self.assertEqual(len(broken_integrity.violations), 2)
+
+    def test_rtk_runtime_prompt_compactor_reduces_payload_size(self) -> None:
+        raw_items = collect_demo_items(date(2026, 11, 28))
+        raw_items[0].summary_raw += " 담당부서: 소득세과 책임자 홍길동 (044-204-0000)"
+        compact_str, saved_pct = compact_raw_items_for_llm(raw_items)
+        self.assertGreater(saved_pct, 20.0)
+        self.assertNotIn("044-204-0000", compact_str)
+        self.assertNotIn("https://www.hometax.go.kr", compact_str)
+
+    def test_rank_gemini_models_replaces_retired_2_5_flash_with_latest_flash(self) -> None:
+        live_catalog = [
+            "gemini-2.0-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-flash-latest",
+            "gemini-3.8-flash",
+            "gemini-3-flash-preview",
+        ]
+        ranked = rank_gemini_models(live_catalog, preferred_model="gemini-2.5-flash")
+        self.assertEqual(ranked[0], "gemini-3.8-flash")
+        self.assertIn("gemini-flash-latest", ranked[:3])
+
+    def test_model_cascade_switches_automatically_on_http_404(self) -> None:
+        target_dt = date(2026, 11, 29)
+        raw_items = collect_demo_items(target_dt)
+        cfg = AppConfig(
+            site_title="테스트 브리핑",
+            site_subtitle="테스트 설명",
+            site_url="https://darkpyb-ops.github.io",
+            site_author="에디터",
+            data_go_kr_api_key="",
+            law_go_kr_oc="",
+            gemini_api_key="real-like-key",
+            gemini_model="gemini-2.5-flash",
+        )
+        valid_draft = {
+            "issue_title": "연말정산 미리보기 및 절세 점검 안내",
+            "opening_note": "오늘 꼭 챙겨야 할 세금 소식을 전해드립니다.",
+            "cards": [
+                {
+                    "source_item_id": raw_items[0].item_id,
+                    "category": "세금·절세",
+                    "target_tags": ["직장인"],
+                    "headline": "연말정산 미리보기 서비스 개통 안내",
+                    "one_line_summary": "체크카드 사용분은 30% 공제율이 적용됩니다.",
+                    "eligibility": "근로소득이 있는 직장인 전체",
+                    "key_points": ["연금저축 합산 연 최대 900만 원 세액공제 대상입니다."],
+                    "action_guide": "국세청 홈택스에서 확인하시기 바랍니다.",
+                }
+            ],
+        }
+        err_404 = urllib.error.HTTPError(
+            url="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+            code=404,
+            msg="Not Found",
+            hdrs=None,  # type: ignore[arg-type]
+            fp=io.BytesIO(b'{"error":{"code":404,"message":"model not found"}}'),
+        )
+
+        with (
+            patch(
+                "src.summarizer.resolve_candidate_models",
+                return_value=["gemini-2.5-flash", "gemini-3.8-flash"],
+            ),
+            patch(
+                "src.summarizer._call_gemini_json",
+                side_effect=[err_404, valid_draft, valid_draft],
+            ),
+        ):
+            issue, mode, attempts, caught = run_harnessed_summarizer(
+                raw_items, cfg, target_dt
+            )
+
+        self.assertEqual(mode, "gemini_verified")
+        self.assertEqual(get_last_resolved_model(), "gemini-3.8-flash")
+        self.assertEqual(attempts, 3)
+        self.assertEqual(caught, [])
+        self.assertIn("30%", issue.cards[0].one_line_summary)
 
 
 if __name__ == "__main__":
