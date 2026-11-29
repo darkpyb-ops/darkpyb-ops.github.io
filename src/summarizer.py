@@ -277,7 +277,7 @@ def _call_gemini_json(
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=120) as resp:
             resp_data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         try:
@@ -408,6 +408,7 @@ def run_harnessed_summarizer(
             chosen_model = candidate_models[active_model_idx]
             _LAST_RESOLVED_MODEL = chosen_model
             llm_attempts += 1
+            per_model_attempts = 1 if active_model_idx + 1 < len(candidate_models) else 2
             try:
                 result = call_with_exponential_backoff(
                     lambda cm=chosen_model: _call_gemini_json(
@@ -417,7 +418,7 @@ def run_harnessed_summarizer(
                         user_prompt=prompt_text,
                         temperature=temp,
                     ),
-                    max_attempts=2,
+                    max_attempts=per_model_attempts,
                     base_delay_sec=1.5,
                     operation_name=f"{op_label} ({chosen_model})",
                 )
@@ -433,6 +434,19 @@ def run_harnessed_summarizer(
                         "[Harness Model Switch] '%s' 호출 실패(HTTP %d) -> 차순위 모델 '%s'(으)로 자동 전환합니다.",
                         chosen_model,
                         exc.code,
+                        next_model,
+                    )
+                    active_model_idx += 1
+                    continue
+                raise
+            except (TimeoutError, urllib.error.URLError, OSError) as exc:
+                last_err = exc
+                if active_model_idx + 1 < len(candidate_models):
+                    next_model = candidate_models[active_model_idx + 1]
+                    logger.warning(
+                        "[Harness Model Switch] '%s' 응답 지연/타임아웃(%s) -> 더 빠른 차순위 모델 '%s'(으)로 자동 전환합니다.",
+                        chosen_model,
+                        exc,
                         next_model,
                     )
                     active_model_idx += 1
