@@ -948,6 +948,12 @@ def _render_layout(
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PDP67D77"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){{dataLayer.push(arguments);}}
+    gtag('js', new Date());
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="WNeliHvJiYr8f5ap7gdINqKD2b3sm8LRc7n4EWnV0GM" />
