@@ -1,9 +1,14 @@
 name: Daily Policy Briefing & GitHub Pages Deploy
 
 on:
+  # 정각(:00)·30분(:30) 글로벌 트래픽 폭주를 피한 오프피크 시각 + 3중 자동 백업 스케줄
+  # 1차 발행 성공 시 2·3차 스케줄은 3초 만에 자동 스킵되며, GitHub 서버 지연·누락 시에만 백업이 즉시 발행합니다.
   schedule:
-    - cron: '30 22 * * *'
+    - cron: '17 22 * * *'  # 1차 메인 발행: 매일 아침 07:17 KST (UTC 22:17)
+    - cron: '47 23 * * *'  # 2차 자동 백업: 매일 아침 08:47 KST (UTC 23:47)
+    - cron: '23 1 * * *'   # 3차 최종 안전망: 매일 오전 10:23 KST (UTC 01:23)
 
+  # GitHub 웹 화면 [Actions] 탭에서 수동 즉시 실행 가능
   workflow_dispatch:
     inputs:
       demo_mode:
@@ -17,6 +22,7 @@ on:
         default: false
         type: boolean
 
+  # 저장소에 직접 코드나 포스트를 수정해 Push했을 때 GitHub Pages 사이트 즉시 재빌드
   push:
     branches:
       - main
@@ -39,21 +45,37 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.check.outputs.should_deploy }}
     steps:
       - name: 저장소 체크아웃
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      - name: 오늘자 브리핑 발행 여부 사전 점검 (백업 스케줄 중복 방지)
+        id: check
+        run: |
+          TODAY_KST=$(TZ=Asia/Seoul date +%Y-%m-%d)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -f "content/posts/${TODAY_KST}.json" ]; then
+            echo "오늘(${TODAY_KST}) 브리핑이 이미 정상 발행되어 있습니다. 백업 스케줄을 즉시 종료합니다."
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Python 3.12 설정
+        if: steps.check.outputs.should_deploy == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
       - name: 하네스 사전 센서 게이트 (단위 테스트 검증)
+        if: steps.check.outputs.should_deploy == 'true'
         run: python3 -m unittest discover -s tests -v
 
       - name: 브리핑 수집·하네스 검증 요약 및 정적 사이트 빌드
+        if: steps.check.outputs.should_deploy == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
@@ -63,22 +85,17 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-flash-latest' }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
-            echo "Push 이벤트 감지: 기존 발행 포스트로 정적 사이트 재빌드 및 무결성 검사를 수행합니다."
-            python3 -m src.main --build-only
-          else
-            FLAGS=""
-            if [ "${{ inputs.demo_mode }}" = "true" ]; then
-              FLAGS="$FLAGS --demo"
-            fi
-            if [ "${{ inputs.force_regenerate }}" = "true" ]; then
-              FLAGS="$FLAGS --force"
-            fi
-            python3 -m src.main $FLAGS
+          FLAGS=""
+          if [ "${{ inputs.demo_mode }}" = "true" ]; then
+            FLAGS="$FLAGS --demo"
           fi
+          if [ "${{ inputs.force_regenerate }}" = "true" ]; then
+            FLAGS="$FLAGS --force"
+          fi
+          python3 -m src.main $FLAGS
 
       - name: 신규 생성된 브리핑 포스트 및 하네스 텔레메트리 Git 자동 커밋
-        if: github.event_name != 'push'
+        if: steps.check.outputs.should_deploy == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -93,9 +110,11 @@ jobs:
           fi
 
       - name: GitHub Pages 설정 확인
+        if: steps.check.outputs.should_deploy == 'true'
         uses: actions/configure-pages@v5
 
       - name: GitHub Pages 아티팩트 업로드
+        if: steps.check.outputs.should_deploy == 'true'
         uses: actions/upload-pages-artifact@v4
         with:
           path: './site'
@@ -103,6 +122,7 @@ jobs:
 
   deploy:
     needs: build
+    if: needs.build.outputs.should_deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
