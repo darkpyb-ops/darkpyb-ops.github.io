@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 from datetime import datetime, timedelta, timezone
@@ -27,18 +28,19 @@ CATEGORY_CODES = {
 
 STYLE_CSS = """\
 :root {
-  --ground: #efeae1;
-  --surface: #f7f4ee;
-  --surface-elevated: #fcfaf6;
-  --surface-sunken: #e6dfd3;
-  --ink: #141311;
-  --ink-secondary: #3d3a35;
-  --ink-muted: #706b62;
-  --line: rgba(20, 19, 17, 0.11);
-  --line-strong: rgba(20, 19, 17, 0.24);
-  --accent: #d94e28;
-  --accent-soft: rgba(217, 78, 40, 0.10);
-  --nav-glass: rgba(239, 234, 225, 0.84);
+  --ground: #f4f2ec;
+  --surface: #ffffff;
+  --surface-elevated: #f8f6f1;
+  --surface-sunken: #eae6dc;
+  --ink: #0f0f0e;
+  --ink-secondary: #262522;
+  --ink-muted: #4a4740;
+  --line: rgba(15, 15, 14, 0.16);
+  --line-strong: rgba(15, 15, 14, 0.34);
+  --accent: #c93b14;
+  --accent-soft: rgba(201, 59, 20, 0.10);
+  --nav-glass: rgba(244, 242, 236, 0.92);
+  --shadow-sheet: 0 8px 28px -12px rgba(15, 15, 14, 0.08), 0 1px 3px rgba(15, 15, 14, 0.04);
   --font-sans: "Pretendard Variable", Pretendard, "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -49,16 +51,18 @@ STYLE_CSS = """\
 
 [data-theme="dark"] {
   --ground: #06070a;
-  --surface: #0d0f14;
-  --surface-elevated: #13161e;
-  --ink: #f3efe6;
-  --ink-secondary: #c5bfb3;
-  --ink-muted: #7e7a72;
-  --line: rgba(243, 239, 230, 0.10);
-  --line-strong: rgba(243, 239, 230, 0.24);
+  --surface: #0e1016;
+  --surface-elevated: #151821;
+  --surface-sunken: #090b0f;
+  --ink: #f5f2ea;
+  --ink-secondary: #d4cfc4;
+  --ink-muted: #969186;
+  --line: rgba(245, 242, 234, 0.13);
+  --line-strong: rgba(245, 242, 234, 0.28);
   --accent: #ff6438;
-  --accent-soft: rgba(255, 100, 56, 0.14);
-  --nav-glass: rgba(6, 7, 10, 0.82);
+  --accent-soft: rgba(255, 100, 56, 0.16);
+  --nav-glass: rgba(6, 7, 10, 0.86);
+  --shadow-sheet: 0 14px 36px -14px rgba(0, 0, 0, 0.55);
 }
 
 html, body {
@@ -203,18 +207,19 @@ button {
   gap: 6px;
   padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink-secondary);
-  font-size: 0.78rem;
-  font-weight: 620;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.79rem;
+  font-weight: 700;
   cursor: pointer;
   transition: border-color 0.2s var(--ease-out), color 0.2s var(--ease-out), background 0.2s var(--ease-out);
 }
 
 .pill-action:hover {
+  background: var(--ink);
   border-color: var(--ink);
-  color: var(--ink);
+  color: var(--surface);
 }
 
 /* Atmospheric WebGL2 Hero Stage (28px Studio Card) */
@@ -415,10 +420,11 @@ button {
 /* Minimal Architectural Command & Filter Console */
 .command-console {
   margin: 0 0 28px;
-  padding: 18px 22px;
+  padding: 20px 22px;
   border-radius: 22px;
   background: var(--surface);
   border: 1px solid var(--line);
+  box-shadow: var(--shadow-sheet);
 }
 
 .filter-top-row {
@@ -441,9 +447,9 @@ button {
 .search-glyph {
   position: absolute;
   left: 14px;
-  width: 15px;
-  height: 15px;
-  color: var(--ink-muted);
+  width: 16px;
+  height: 16px;
+  color: var(--ink-secondary);
   pointer-events: none;
 }
 
@@ -451,23 +457,25 @@ button {
   position: absolute;
   right: 12px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid var(--line);
-  color: var(--ink-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-secondary);
   pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  padding: 10px 38px 10px 38px;
+  padding: 11px 40px 11px 40px;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--ground);
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface-elevated);
   color: var(--ink);
-  font-size: 0.89rem;
-  font-weight: 500;
+  font-size: 0.92rem;
+  font-weight: 560;
   font-family: inherit;
   transition: border-color 0.2s var(--ease-out), background 0.2s var(--ease-out);
 }
@@ -479,17 +487,17 @@ button {
 .search-input:focus {
   outline: none;
   border-color: var(--ink);
-  background: var(--surface-elevated);
+  background: var(--surface);
 }
 
 .region-segmented {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
+  padding: 4px;
   border-radius: 999px;
-  background: var(--ground);
+  background: var(--surface-sunken);
   border: 1px solid var(--line);
-  gap: 2px;
+  gap: 3px;
 }
 
 .region-btn {
@@ -497,9 +505,9 @@ button {
   border-radius: 999px;
   border: none;
   background: transparent;
-  color: var(--ink-muted);
-  font-size: 0.79rem;
-  font-weight: 680;
+  color: var(--ink-secondary);
+  font-size: 0.82rem;
+  font-weight: 720;
   cursor: pointer;
   white-space: nowrap;
   transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out);
@@ -511,39 +519,39 @@ button {
 
 .region-btn.active {
   background: var(--ink);
-  color: var(--ground);
+  color: var(--surface);
 }
 
 .chip-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 7px;
 }
 
 .filter-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 13px;
+  padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink-secondary);
-  font-size: 0.8rem;
-  font-weight: 620;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-elevated);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s var(--ease-out);
 }
 
 .filter-chip:hover {
   border-color: var(--ink);
-  color: var(--ink);
+  background: var(--surface-sunken);
 }
 
 .filter-chip.active {
   background: var(--ink);
   border-color: var(--ink);
-  color: var(--ground);
+  color: var(--surface);
 }
 
 .chip-dot {
@@ -626,31 +634,40 @@ button {
 
 /* Swiss Editorial Hairline Index Rows (Compact Accordion) */
 .ledger-feed {
-  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow-sheet);
+  overflow: hidden;
+  margin-top: 12px;
 }
 
 .briefing-card {
   position: relative;
   border-bottom: 1px solid var(--line);
-  background: transparent;
-  transition: background-color 0.22s var(--ease-out);
+  background: var(--surface);
+  transition: background-color 0.2s var(--ease-out);
+}
+
+.briefing-card:last-child {
+  border-bottom: none;
 }
 
 .briefing-card:hover {
-  background-color: var(--surface);
+  background-color: var(--surface-elevated);
 }
 
 .briefing-card.is-open {
-  background-color: var(--surface);
+  background-color: var(--surface-elevated);
 }
 
 .card-summary-trigger {
   width: 100%;
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
   align-items: start;
-  gap: 18px;
-  padding: 20px 14px;
+  gap: 16px;
+  padding: 20px 22px;
   border: none;
   background: transparent;
   color: inherit;
@@ -661,9 +678,9 @@ button {
 .card-index-col {
   padding-top: 2px;
   font-family: var(--font-mono);
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
   transition: color 0.2s var(--ease-out);
@@ -682,72 +699,75 @@ button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 7px;
+  gap: 7px;
+  margin-bottom: 8px;
 }
 
-/* Crisp Technical Data Chips (radius 4px per studio spec) */
+/* Crisp Technical Data Chips */
 .region-badge {
   display: inline-flex;
   align-items: center;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  padding: 2px 7px;
-  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 760;
+  letter-spacing: -0.01em;
+  padding: 3px 9px;
+  border-radius: 5px;
 }
 
 .region-national {
   background: var(--ink);
-  color: var(--ground);
+  color: var(--surface);
 }
 
 .region-local {
   background: var(--accent-soft);
   color: var(--accent);
-  border: 1px solid var(--accent);
+  border: 1.5px solid var(--accent);
 }
 
 .cat-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.74rem;
-  font-weight: 680;
-  padding: 2px 8px;
-  border-radius: 4px;
-  border: 1px solid var(--line-strong);
-  color: var(--ink-secondary);
+  gap: 6px;
+  font-size: 0.77rem;
+  font-weight: 740;
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  color: var(--ink);
 }
 
 .cat-code {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--accent);
 }
 
 .target-tag {
-  font-size: 0.74rem;
-  font-weight: 550;
+  font-size: 0.78rem;
+  font-weight: 660;
   color: var(--ink-muted);
   padding: 1px 4px;
 }
 
 .date-mono-tag {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .card-headline {
-  margin: 0 0 5px;
-  font-size: clamp(1.04rem, 1.5vw, 1.2rem);
-  font-weight: 720;
-  line-height: 1.36;
+  margin: 0 0 6px;
+  font-size: clamp(1.08rem, 1.55vw, 1.24rem);
+  font-weight: 780;
+  line-height: 1.38;
   letter-spacing: -0.022em;
   color: var(--ink);
   word-break: keep-all;
@@ -760,9 +780,10 @@ button {
 
 .card-preview-line {
   margin: 0;
-  font-size: 0.89rem;
-  color: var(--ink-muted);
-  line-height: 1.5;
+  font-size: 0.92rem;
+  font-weight: 480;
+  color: var(--ink-secondary);
+  line-height: 1.54;
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
@@ -774,27 +795,27 @@ button {
 }
 
 .card-plus-btn {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--ink-secondary);
+  color: var(--ink);
   margin-top: 2px;
   transition: border-color 0.2s var(--ease-out), background 0.2s var(--ease-out), color 0.2s var(--ease-out);
 }
 
 .briefing-card:hover .card-plus-btn {
   border-color: var(--ink);
-  color: var(--ink);
 }
 
 .briefing-card.is-open .card-plus-btn {
   background: var(--ink);
   border-color: var(--ink);
-  color: var(--ground);
+  color: var(--surface);
 }
 
 .plus-svg {
@@ -991,6 +1012,11 @@ button {
 
 .archive-list {
   margin-bottom: 64px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow-sheet);
+  overflow: hidden;
 }
 
 .archive-item {
@@ -998,14 +1024,18 @@ button {
   grid-template-columns: 90px minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 18px;
-  padding: 18px 10px;
+  padding: 18px 22px;
   border-bottom: 1px solid var(--line);
   transition: background-color 0.2s var(--ease-out), padding-left 0.2s var(--ease-out);
 }
 
+.archive-item:last-child {
+  border-bottom: none;
+}
+
 .archive-item:hover {
-  background-color: var(--surface);
-  padding-left: 16px;
+  background-color: var(--surface-elevated);
+  padding-left: 26px;
 }
 
 .vol-badge {
@@ -1623,7 +1653,7 @@ def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = Non
           <p class="card-preview-line">{html.escape(card.one_line_summary)}</p>
         </div>
         <span class="card-plus-btn" aria-hidden="true">
-          <svg class="plus-svg" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <svg class="plus-svg" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
             <path d="M7 1.5v11M1.5 7h11" />
           </svg>
         </span>
@@ -1700,6 +1730,8 @@ def _render_layout(
     body_html: str,
     total_issues: int = 1,
 ) -> str:
+    css_ver = hashlib.sha256(STYLE_CSS.encode("utf-8")).hexdigest()[:8]
+    js_ver = hashlib.sha256(APP_JS.encode("utf-8")).hexdigest()[:8]
     return f"""<!DOCTYPE html>
 <html lang="ko" id="top">
 <head>
@@ -1725,7 +1757,7 @@ def _render_layout(
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="{root_prefix}assets/style.css" />
+  <link rel="stylesheet" href="{root_prefix}assets/style.css?v={css_ver}" />
 </head>
 <body>
   <nav class="site-nav">
@@ -1751,7 +1783,7 @@ def _render_layout(
     {_render_closing_band(config, total_issues)}
   </main>
 
-  <script src="{root_prefix}assets/app.js"></script>
+  <script src="{root_prefix}assets/app.js?v={js_ver}"></script>
 </body>
 </html>
 """
@@ -1978,10 +2010,10 @@ def build_static_site(
           </div>
         </section>
 
-        <section class="command-console" id="briefing-console" aria-label="브리핑 검색·지역 및 분야 필터" data-reveal>
+        <section class="command-console" id="briefing-console" aria-label="브리핑 검색·지역 및 분야 필터">
           <div class="filter-top-row">
             <div class="search-wrap">
-              <svg class="search-glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <svg class="search-glyph" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
                 <circle cx="7" cy="7" r="4.8" />
                 <path d="M10.6 10.6L14 14" stroke-linecap="round" />
               </svg>
@@ -2012,7 +2044,7 @@ def build_static_site(
           </div>
         </section>
 
-        <div class="feed-header-row" data-reveal>
+        <div class="feed-header-row">
           <div class="feed-header-left">
             <span class="section-mono-title">CURATED INDEX</span>
             <span class="feed-hint">클릭하면 세부 요건이 펼쳐집니다</span>
@@ -2023,7 +2055,7 @@ def build_static_site(
           </div>
         </div>
 
-        <section id="cards-feed" class="ledger-feed" data-reveal>
+        <section id="cards-feed" class="ledger-feed">
           {latest_cards_html}
           {older_cards_html}
         </section>
