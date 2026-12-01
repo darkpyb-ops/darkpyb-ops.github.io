@@ -307,7 +307,7 @@ class PipelineUnitTests(unittest.TestCase):
             self.assertIn('data-chip="해외진출·체류"', index_html)
             self.assertIn('data-region-filter="national"', index_html)
             self.assertIn('class="card-summary-trigger"', index_html)
-            self.assertIn("🌐 전국 공통", index_html)
+            self.assertIn("전국 공통", index_html)
 
             integrity = validate_site_integrity(site_dir)
             self.assertTrue(integrity.passed, msg=f"Violations: {integrity.violations}")
