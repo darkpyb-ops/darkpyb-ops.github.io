@@ -41,7 +41,7 @@ class AppConfig:
     law_go_kr_oc: str
     gemini_api_key: str
     gemini_model: str
-    max_items_per_issue: int = 5
+    max_items_per_issue: int = 6
 
     @classmethod
     def from_env(cls) -> AppConfig:
@@ -63,7 +63,7 @@ class AppConfig:
             site_title=os.environ.get("SITE_TITLE", "데일리 생활정책 브리핑").strip(),
             site_subtitle=os.environ.get(
                 "SITE_SUBTITLE",
-                "세금·정부 혜택부터 소상공인 지원, 국내거주 외국인·해외진출 정책까지 매일 아침 깔끔하게 요약해 드립니다.",
+                "세금·정부 혜택부터 소상공인 지원, 무료강좌·교육, 국내거주 외국인·해외진출 정책까지 매일 아침 깔끔하게 요약해 드립니다.",
             ).strip(),
             site_url=site_url,
             site_author=os.environ.get("SITE_AUTHOR", "데일리 생활정책 에디터").strip(),

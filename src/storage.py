@@ -51,10 +51,12 @@ def render_issue_markdown(issue: DailyIssue) -> str:
     ]
     for idx, card in enumerate(issue.cards, start=1):
         tags_str = " ".join(f"`#{tag}`" for tag in card.target_tags)
+        region_label = "전국 공통" if card.region == "전국" else f"{card.region} 지역"
         lines.extend(
             [
-                f"## {idx}. [{card.category}] {card.headline}",
+                f"## {idx}. [{region_label} · {card.category}] {card.headline}",
                 "",
+                f"- **적용 지역**: {region_label}",
                 f"- **대상 태그**: {tags_str}",
                 f"- **한 줄 요약**: {card.one_line_summary}",
                 f"- **적용·지원 대상**: {card.eligibility}",

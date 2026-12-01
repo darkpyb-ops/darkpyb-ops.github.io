@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Callable, TypeVar
 
 from src.config import DATA_DIR
-from src.models import RawPolicyItem
+from src.models import RawPolicyItem, infer_policy_region
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +30,7 @@ VALID_CATEGORIES = {
     "세금·절세",
     "지원금·혜택",
     "소상공인·창업",
+    "무료강좌·교육",
     "국내거주 외국인",
     "해외진출·체류",
     "법규·제도",
@@ -93,7 +94,7 @@ def _extract_normalized_numbers(text: str) -> set[str]:
 def validate_briefing_contract(
     draft_dict: dict[str, Any],
     raw_items: list[RawPolicyItem],
-    max_items: int = 5,
+    max_items: int = 6,
 ) -> SensorReport:
     """LLM이 생성한 브리핑 JSON을 원문과 대조하여 결정론적으로 검증합니다."""
     violations: list[str] = []
@@ -330,6 +331,7 @@ def compact_raw_items_for_llm(raw_items: list[RawPolicyItem]) -> tuple[str, floa
         summary_clean = re.sub(r"\s+", " ", summary_clean).strip()[:900]
         entry: dict[str, str] = {
             "item_id": item.item_id,
+            "scope": infer_policy_region(item.source_name, item.title, item.target_raw),
             "src": item.source_name,
             "title": item.title,
             "body": summary_clean,

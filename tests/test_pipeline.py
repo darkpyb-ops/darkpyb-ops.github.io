@@ -26,6 +26,7 @@ from src.harness import (
     validate_briefing_contract,
     validate_site_integrity,
 )
+from src.models import BriefingCard, infer_policy_region
 from src.site_builder import build_static_site
 from src.storage import load_all_issues, load_seen_ids, save_issue, save_seen_ids
 from src.summarizer import (
@@ -279,11 +280,12 @@ class PipelineUnitTests(unittest.TestCase):
             save_issue(issue, posts_dir=posts_dir)
             save_seen_ids([c.source_item_id for c in issue.cards], path=seen_path)
 
-            self.assertEqual(len(load_seen_ids(seen_path)), 5)
+            self.assertEqual(len(load_seen_ids(seen_path)), 6)
             loaded_issues = load_all_issues(posts_dir)
             self.assertEqual(len(loaded_issues), 1)
             categories_in_issue = {c.category for c in loaded_issues[0].cards}
             self.assertIn("소상공인·창업", categories_in_issue)
+            self.assertIn("무료강좌·교육", categories_in_issue)
             self.assertIn("국내거주 외국인", categories_in_issue)
 
             cfg = AppConfig(
@@ -300,8 +302,12 @@ class PipelineUnitTests(unittest.TestCase):
 
             index_html = (site_dir / "index.html").read_text(encoding="utf-8")
             self.assertIn('data-chip="소상공인·창업"', index_html)
+            self.assertIn('data-chip="무료강좌·교육"', index_html)
             self.assertIn('data-chip="국내거주 외국인"', index_html)
             self.assertIn('data-chip="해외진출·체류"', index_html)
+            self.assertIn('data-region-filter="national"', index_html)
+            self.assertIn('class="card-summary-trigger"', index_html)
+            self.assertIn("🌐 전국 공통", index_html)
 
             integrity = validate_site_integrity(site_dir)
             self.assertTrue(integrity.passed, msg=f"Violations: {integrity.violations}")
@@ -390,12 +396,118 @@ class PipelineUnitTests(unittest.TestCase):
         self.assertIn("30%", issue.cards[0].one_line_summary)
 
 
-    def test_seasonal_and_domain_buckets_cover_biz_foreigner_and_global(self) -> None:
+    def test_seasonal_and_domain_buckets_cover_biz_edu_foreigner_and_global(self) -> None:
         nov_items = load_seasonal_items(date(2026, 11, 29))
         buckets = {classify_domain_bucket(it) for it in nov_items}
         self.assertIn("biz", buckets)
+        self.assertIn("education", buckets)
         self.assertIn("foreigner", buckets)
         self.assertIn("global", buckets)
+
+        # 1~12월 모든 달에 최소 2개 이상의 공식 무료강좌·교육 백업 항목이 준비되어 있는지 검증
+        for month in range(1, 13):
+            month_items = load_seasonal_items(date(2026, month, 15))
+            edu_count = sum(1 for it in month_items if classify_domain_bucket(it) == "education")
+            self.assertGreaterEqual(edu_count, 2, msg=f"Month {month} lacks education items")
+
+    def test_infer_policy_region_and_backward_compatible_card_loading(self) -> None:
+        self.assertEqual(
+            infer_policy_region("국세청 홈택스", "연말정산 미리보기 서비스 개통"),
+            "전국",
+        )
+        self.assertEqual(
+            infer_policy_region("교육부·국가평생교육진흥원 K-MOOC", "서울대·연세대 명강의 무료강좌"),
+            "전국",
+        )
+        self.assertEqual(
+            infer_policy_region("경기도 화성시", "화성시 소상공인 경영환경 개선 지원"),
+            "경기",
+        )
+        self.assertEqual(
+            infer_policy_region("서울특별시 마포구", "마포구 청년 자격증 응시료 지원"),
+            "서울",
+        )
+        legacy_card = BriefingCard.from_dict(
+            {
+                "source_item_id": "gov24-123",
+                "category": "지원금·혜택",
+                "target_tags": ["청년"],
+                "headline": "전라남도 청년 문화복지카드 지원",
+                "one_line_summary": "연 25만 원을 지원합니다.",
+                "eligibility": "전남 거주 청년",
+                "key_points": ["온라인 신청 가능"],
+                "action_guide": "주민센터 신청",
+                "source_name": "전라남도 여수시",
+                "source_url": "https://www.gov.kr",
+            }
+        )
+        self.assertEqual(legacy_card.region, "전남")
+
+    def test_model_cascade_switches_automatically_on_http_503_high_demand(self) -> None:
+        target_dt = date(2026, 11, 29)
+        raw_items = collect_demo_items(target_dt)
+        cfg = AppConfig(
+            site_title="테스트 브리핑",
+            site_subtitle="테스트 설명",
+            site_url="https://darkpyb-ops.github.io",
+            site_author="에디터",
+            data_go_kr_api_key="",
+            law_go_kr_oc="",
+            gemini_api_key="real-like-key",
+            gemini_model="gemini-flash-latest",
+        )
+        valid_draft = {
+            "issue_title": "연말정산 미리보기 및 절세 점검 안내",
+            "opening_note": "오늘 꼭 챙겨야 할 세금 소식을 전해드립니다.",
+            "cards": [
+                {
+                    "source_item_id": raw_items[0].item_id,
+                    "category": "세금·절세",
+                    "target_tags": ["직장인"],
+                    "headline": "연말정산 미리보기 서비스 개통 안내",
+                    "one_line_summary": "체크카드 사용분은 30% 공제율이 적용됩니다.",
+                    "eligibility": "근로소득이 있는 직장인 전체",
+                    "key_points": ["연금저축 합산 연 최대 900만 원 세액공제 대상입니다."],
+                    "action_guide": "국세청 홈택스에서 확인하시기 바랍니다.",
+                }
+            ],
+        }
+        err_503 = urllib.error.HTTPError(
+            url="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+            code=503,
+            msg="Service Unavailable",
+            hdrs=None,  # type: ignore[arg-type]
+            fp=io.BytesIO(b'{"error":{"code":503,"message":"high demand"}}'),
+        )
+
+        with (
+            patch("src.harness.time.sleep"),
+            patch(
+                "src.summarizer.resolve_candidate_models",
+                return_value=[
+                    "gemini-3.8-flash",
+                    "gemini-flash-latest",
+                    "gemini-3.5-flash-lite",
+                ],
+            ),
+            patch(
+                "src.summarizer._call_gemini_json",
+                side_effect=[
+                    err_503,
+                    TimeoutError("The read operation timed out"),
+                    valid_draft,
+                    valid_draft,
+                ],
+            ),
+        ):
+            issue, mode, _, caught = run_harnessed_summarizer(
+                raw_items, cfg, target_dt
+            )
+
+        self.assertEqual(mode, "gemini_verified")
+        self.assertEqual(get_last_resolved_model(), "gemini-3.5-flash-lite")
+        self.assertEqual(caught, [])
+        self.assertIn("30%", issue.cards[0].one_line_summary)
 
 
 if __name__ == "__main__":

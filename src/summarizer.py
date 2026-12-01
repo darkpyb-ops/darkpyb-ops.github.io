@@ -16,7 +16,7 @@ from src.harness import (
     compact_raw_items_for_llm,
     validate_briefing_contract,
 )
-from src.models import BriefingCard, DailyIssue, RawPolicyItem
+from src.models import BriefingCard, DailyIssue, RawPolicyItem, infer_policy_region
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +48,7 @@ ISSUE_RESPONSE_SCHEMA: dict[str, Any] = {
                             "세금·절세",
                             "지원금·혜택",
                             "소상공인·창업",
+                            "무료강좌·교육",
                             "국내거주 외국인",
                             "해외진출·체류",
                             "법규·제도",
@@ -57,7 +58,7 @@ ISSUE_RESPONSE_SCHEMA: dict[str, Any] = {
                     "target_tags": {
                         "type": "ARRAY",
                         "items": {"type": "STRING"},
-                        "description": "독자가 본인 해당 여부를 3초 만에 알 수 있는 짧은 태그 2~3개 (예: 직장인, 청년, 소상공인, 국내외국인, 해외취업·수출, 투자자)",
+                        "description": "독자가 본인 해당 여부를 3초 만에 알 수 있는 짧은 태그 2~3개 (예: 직장인, 청년, 무료강좌, 소상공인, 국내외국인, 해외취업·수출, 투자자)",
                     },
                     "headline": {
                         "type": "STRING",
@@ -317,6 +318,15 @@ def _enforce_exact_source_metadata(
             if raw_url.startswith(("https://", "http://"))
             else "https://www.korea.kr"
         )
+        region = (
+            infer_policy_region(
+                matched_raw.source_name,
+                matched_raw.title,
+                matched_raw.target_raw,
+            )
+            if matched_raw
+            else "전국"
+        )
 
         verified_cards.append(
             BriefingCard(
@@ -330,6 +340,7 @@ def _enforce_exact_source_metadata(
                 action_guide=str(card_raw.get("action_guide", "공식 홈페이지에서 신청 및 확인하실 수 있습니다.")).strip(),
                 source_name=source_name,
                 source_url=source_url,
+                region=region,
             )
         )
 
@@ -358,7 +369,7 @@ def run_harnessed_summarizer(
     logger.info("[RTK Compactor] 입력 프롬프트 페이로드 %.1f%% 압축 완료", saved_pct)
 
     writer_system = (
-        "당신은 대한민국의 세금, 정부 혜택, 소상공인 정책, 국내거주 외국인 제도, 해외진출·체류 정보를 "
+        "당신은 대한민국의 세금, 정부 혜택, 소상공인 정책, 무료강좌·국비교육, 국내거주 외국인 제도, 해외진출·체류 정보를 "
         "매일 아침 독자에게 알기 쉽게 정리해 주는 신뢰도 높은 뉴스레터·블로그 전문 에디터입니다.\n"
         "하네스 계약(Contract) 원칙:\n"
         "1. 문체는 정중하고 깔끔한 존댓말('~합니다', '~됩니다', '~바랍니다')로 통일합니다.\n"
@@ -366,10 +377,13 @@ def run_harnessed_summarizer(
         "원문에 세부 수치가 명시되지 않은 경우 '세부 기준은 원문 공고를 확인하시기 바랍니다'라고 정직하게 안내합니다.\n"
         "3. source_item_id는 반드시 제공된 원문 후보의 item_id를 중복 없이 그대로 사용해야 합니다.\n"
         f"4. 최대 {config.max_items_per_issue}건을 엄선하되, 후보 중에 (A) 일반 가계·직장인 세금·혜택·법규, "
-        "(B) 소상공인·자영업·창업 지원('소상공인·창업' 카테고리), "
-        "(C) 한국 거주 외국인을 위한 비자·체류·생활 정책('국내거주 외국인' 카테고리) 또는 "
+        "(B) 국비지원·AI·자격증·창업·세무·K-MOOC·평생학습 강좌('무료강좌·교육' 카테고리, 후보에 있을 경우 매일 최소 1건 우선 선정), "
+        "(C) 소상공인·자영업·창업 지원('소상공인·창업' 카테고리), "
+        "(D) 한국 거주 외국인을 위한 비자·체류·생활 정책('국내거주 외국인' 카테고리) 또는 "
         "외국에 진출·취업·수출·체류하려는 한국인/기업 정보('해외진출·체류' 카테고리)가 포함되어 있다면 "
-        "특정 분야에 치우치지 않도록 고르게 배분하여 선정하세요."
+        "특정 분야에 치우치지 않도록 고르게 배분하여 선정하세요.\n"
+        "5. 각 후보의 scope('전국' vs 특정 지역명)를 확인해 전 국민이 혜택을 받을 수 있는 '전국' 공통 정책·강좌를 최우선 선정하세요. "
+        "특정 지자체 한정 항목은 혜택 규모가 크거나 파급력이 높을 때만 최대 1건 이내로 포함하세요."
     )
 
     writer_prompt = (
@@ -560,7 +574,7 @@ def build_issue_with_gemini(
 def build_issue_fallback(
     raw_items: list[RawPolicyItem],
     target_date: date,
-    max_items: int = 5,
+    max_items: int = 6,
 ) -> DailyIssue:
     """GEMINI_API_KEY 없이도(--demo 모드 등) 깔끔한 존댓말 브리핑 포맷을 생성하는 규칙 기반 요약기."""
     selected = raw_items[:max_items]
@@ -580,6 +594,24 @@ def build_issue_fallback(
             cat = "국내거주 외국인"
         elif any(k in full_blob for k in ("해외취업", "해외진출", "수출바우처", "월드잡", "워킹홀리데이", "재외국민", "해외주식")):
             cat = "해외진출·체류"
+        elif any(
+            k in full_blob
+            for k in (
+                "무료강좌",
+                "무료교육",
+                "국비지원",
+                "내일배움카드",
+                "K-MOOC",
+                "케이무크",
+                "평생학습",
+                "디지털배움터",
+                "지식배움터",
+                "세금교실",
+                "온라인강좌",
+                "K-Digital",
+            )
+        ):
+            cat = "무료강좌·교육"
         elif any(k in full_blob for k in ("소상공인", "노란우산", "자영업", "소기업", "정책자금", "희망리턴", "간이과세")):
             cat = "소상공인·창업"
         elif any(k in item.title for k in ("바우처", "지원", "보조금", "수당", "패스")):
@@ -591,10 +623,11 @@ def build_issue_fallback(
 
         tags: list[str] = []
         tag_rules = (
+            ("무료강좌", ("무료강좌", "무료교육", "내일배움카드", "K-MOOC", "케이무크", "평생학습", "디지털배움터", "지식배움터", "세금교실")),
             ("소상공인", ("소상공인", "자영업", "노란우산", "간이과세")),
             ("국내외국인", ("외국인", "체류", "비자", "하이코리아", "유학생")),
             ("해외진출", ("해외취업", "해외진출", "수출바우처", "월드잡", "재외국민", "해외주식")),
-            ("직장인", ("직장인", "근로자", "연말정산")),
+            ("직장인", ("직장인", "근로자", "연말정산", "재직자")),
             ("청년", ("청년",)),
             ("투자자", ("투자자", "상장주식", "배당")),
             ("신혼·출산", ("신혼", "출산")),
@@ -630,6 +663,7 @@ def build_issue_fallback(
                 ),
                 source_name=item.source_name,
                 source_url=item.url or "https://www.korea.kr",
+                region=infer_policy_region(item.source_name, item.title, item.target_raw),
             )
         )
 

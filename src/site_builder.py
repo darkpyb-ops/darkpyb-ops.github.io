@@ -18,6 +18,7 @@ CATEGORY_BADGE_CLASS = {
     "세금·절세": "badge-tax",
     "지원금·혜택": "badge-benefit",
     "소상공인·창업": "badge-biz",
+    "무료강좌·교육": "badge-edu",
     "국내거주 외국인": "badge-foreigner",
     "해외진출·체류": "badge-global",
     "법규·제도": "badge-law",
@@ -28,6 +29,7 @@ CATEGORY_ICONS = {
     "세금·절세": "💰",
     "지원금·혜택": "🎁",
     "소상공인·창업": "🏪",
+    "무료강좌·교육": "🎓",
     "국내거주 외국인": "🌏",
     "해외진출·체류": "✈️",
     "법규·제도": "⚖️",
@@ -285,37 +287,45 @@ a {
 
 /* Floating Command Filter Bar */
 .filter-bar {
-  margin: 20px 0 28px;
+  margin: 20px 0 24px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 22px;
-  padding: 18px 20px;
+  padding: 16px 18px;
   box-shadow: var(--shadow-card);
+}
+
+.filter-top-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
 }
 
 .search-wrap {
   position: relative;
   display: flex;
   align-items: center;
-  margin-bottom: 14px;
+  flex: 1 1 260px;
 }
 
 .search-icon {
   position: absolute;
-  left: 15px;
-  font-size: 1rem;
+  left: 14px;
+  font-size: 0.96rem;
   pointer-events: none;
   opacity: 0.65;
 }
 
 .search-input {
   width: 100%;
-  padding: 13px 16px 13px 42px;
-  border-radius: 14px;
+  padding: 11px 14px 11px 40px;
+  border-radius: 13px;
   border: 1.5px solid var(--border);
   background: var(--surface-subtle);
   color: var(--text-main);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 500;
   font-family: inherit;
   transition: all 0.18s ease;
@@ -328,22 +338,57 @@ a {
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
+/* Region Scope Segmented Switch */
+.region-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  gap: 3px;
+}
+
+.region-btn {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.81rem;
+  font-weight: 750;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.region-btn:hover {
+  color: var(--text-main);
+}
+
+.region-btn.active {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
 .chip-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
 }
 
 .filter-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 14px;
+  padding: 6px 13px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   color: var(--text-secondary);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
@@ -367,95 +412,187 @@ a {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 0 4px 14px;
-  font-size: 0.86rem;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 4px 12px;
+  font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-muted);
 }
 
-/* Category Accent Variables per Card */
+.feed-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.feed-hint {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+.feed-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.expand-all-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.79rem;
+  font-weight: 750;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.expand-all-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Compact Accordion Briefing Card */
 .briefing-card {
   --card-accent: #4f46e5;
-  --card-soft: rgba(79, 70, 229, 0.08);
   position: relative;
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 24px;
-  padding: 28px 28px 24px;
-  margin-bottom: 22px;
-  box-shadow: var(--shadow-card);
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+  border-radius: 18px;
+  margin-bottom: 11px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.18s ease;
 }
 
 .briefing-card::before {
   content: "";
   position: absolute;
   top: 0;
+  bottom: 0;
   left: 0;
-  right: 0;
-  height: 5px;
+  width: 5px;
   background: var(--card-accent);
 }
 
 .briefing-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-hover);
   border-color: var(--border-strong);
+  box-shadow: var(--shadow-card);
 }
 
-.card-accent-tax { --card-accent: linear-gradient(90deg, #2563eb, #38bdf8); --card-solid: #2563eb; }
-.card-accent-benefit { --card-accent: linear-gradient(90deg, #059669, #34d399); --card-solid: #059669; }
-.card-accent-biz { --card-accent: linear-gradient(90deg, #0d9488, #2dd4bf); --card-solid: #0d9488; }
-.card-accent-foreigner { --card-accent: linear-gradient(90deg, #e11d48, #fb7185); --card-solid: #e11d48; }
-.card-accent-global { --card-accent: linear-gradient(90deg, #4f46e5, #818cf8); --card-solid: #4f46e5; }
-.card-accent-law { --card-accent: linear-gradient(90deg, #d97706, #fbbf24); --card-solid: #d97706; }
-.card-accent-finance { --card-accent: linear-gradient(90deg, #7c3aed, #c084fc); --card-solid: #7c3aed; }
+.briefing-card.is-open {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-hover);
+  margin-bottom: 16px;
+}
 
-.card-top-bar {
+.card-accent-tax { --card-accent: linear-gradient(180deg, #2563eb, #38bdf8); --card-solid: #2563eb; }
+.card-accent-benefit { --card-accent: linear-gradient(180deg, #059669, #34d399); --card-solid: #059669; }
+.card-accent-biz { --card-accent: linear-gradient(180deg, #0d9488, #2dd4bf); --card-solid: #0d9488; }
+.card-accent-edu { --card-accent: linear-gradient(180deg, #0284c7, #06b6d4); --card-solid: #0284c7; }
+.card-accent-foreigner { --card-accent: linear-gradient(180deg, #e11d48, #fb7185); --card-solid: #e11d48; }
+.card-accent-global { --card-accent: linear-gradient(180deg, #4f46e5, #818cf8); --card-solid: #4f46e5; }
+.card-accent-law { --card-accent: linear-gradient(180deg, #d97706, #fbbf24); --card-solid: #d97706; }
+.card-accent-finance { --card-accent: linear-gradient(180deg, #7c3aed, #c084fc); --card-solid: #7c3aed; }
+
+.card-summary-trigger {
+  width: 100%;
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 14px;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px 16px 22px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card-summary-main {
+  flex: 1;
+  min-width: 0;
 }
 
 .card-meta-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  margin-bottom: 7px;
 }
 
 .card-num-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 34px;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 9px;
+  min-width: 28px;
+  height: 23px;
+  padding: 0 7px;
+  border-radius: 7px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  color: var(--text-main);
+  color: var(--text-muted);
+}
+
+/* Nationwide vs Regional Badges */
+.region-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.75rem;
+  font-weight: 850;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.region-national {
+  background: rgba(16, 185, 129, 0.13);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.region-local {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.34);
+}
+
+[data-theme="dark"] .region-national {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.3);
+}
+
+[data-theme="dark"] .region-local {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.35);
 }
 
 .cat-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.8rem;
+  font-size: 0.77rem;
   font-weight: 800;
-  padding: 4px 11px;
+  padding: 3px 10px;
   border-radius: 999px;
 }
 
 .badge-tax { background: #dbeafe; color: #1e40af; }
 .badge-benefit { background: #dcfce7; color: #166534; }
 .badge-biz { background: #ccfbf1; color: #0f766e; }
+.badge-edu { background: #e0f2fe; color: #0369a1; }
 .badge-foreigner { background: #ffe4e6; color: #be123c; }
 .badge-global { background: #e0e7ff; color: #3730a3; }
 .badge-law { background: #fef3c7; color: #92400e; }
@@ -464,54 +601,125 @@ a {
 [data-theme="dark"] .badge-tax { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
 [data-theme="dark"] .badge-benefit { background: rgba(34, 197, 94, 0.2); color: #86efac; }
 [data-theme="dark"] .badge-biz { background: rgba(20, 184, 166, 0.22); color: #5eead4; }
+[data-theme="dark"] .badge-edu { background: rgba(14, 165, 233, 0.22); color: #7dd3fc; }
 [data-theme="dark"] .badge-foreigner { background: rgba(244, 63, 94, 0.22); color: #fda4af; }
 [data-theme="dark"] .badge-global { background: rgba(99, 102, 241, 0.24); color: #a5b4fc; }
 [data-theme="dark"] .badge-law { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
 [data-theme="dark"] .badge-finance { background: rgba(139, 92, 246, 0.22); color: #c4b5fd; }
 
 .target-tag {
-  font-size: 0.77rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--text-muted);
   background: var(--surface-subtle);
   border: 1px solid var(--border);
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
 }
 
 .card-headline {
-  margin: 0 0 16px;
-  font-size: 1.34rem;
-  font-weight: 820;
+  margin: 0 0 5px;
+  font-size: 1.09rem;
+  font-weight: 810;
   line-height: 1.38;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
   word-break: keep-all;
 }
 
-/* Key Summary Highlight Box */
+.card-preview-line {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.48;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.briefing-card.is-open .card-preview-line {
+  display: none;
+}
+
+.card-chevron-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 750;
+  transition: all 0.18s ease;
+}
+
+.briefing-card:hover .card-chevron-pill {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.briefing-card.is-open .card-chevron-pill {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.chevron-icon {
+  display: inline-block;
+  transition: transform 0.22s ease;
+}
+
+.briefing-card.is-open .chevron-icon {
+  transform: rotate(180deg);
+}
+
+/* Smooth Accordion Expandable Detail Panel */
+.card-detail-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.briefing-card.is-open .card-detail-panel {
+  grid-template-rows: 1fr;
+}
+
+.card-detail-inner {
+  overflow: hidden;
+}
+
+.card-detail-body {
+  padding: 2px 22px 20px 22px;
+  border-top: 1px dashed var(--border);
+}
+
 .summary-callout {
   position: relative;
   background: linear-gradient(135deg, var(--accent-soft) 0%, var(--surface-subtle) 100%);
   border: 1px solid rgba(99, 102, 241, 0.2);
-  padding: 15px 18px;
-  border-radius: 16px;
-  margin-bottom: 18px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  margin: 14px 0;
 }
 
 .summary-label {
   display: inline-block;
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   font-weight: 850;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--accent);
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .summary-text {
   margin: 0;
   font-weight: 700;
-  font-size: 0.98rem;
+  font-size: 0.95rem;
   color: var(--text-main);
   line-height: 1.55;
 }
@@ -520,15 +728,15 @@ a {
 .bento-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 .bento-box {
   background: var(--surface-bento);
   border: 1px solid var(--border);
-  border-radius: 15px;
-  padding: 14px 16px;
+  border-radius: 14px;
+  padding: 13px 15px;
 }
 
 .bento-box-full {
@@ -539,7 +747,7 @@ a {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: 0.81rem;
   font-weight: 800;
   color: var(--text-main);
   margin-bottom: 6px;
@@ -547,32 +755,32 @@ a {
 
 .bento-box p {
   margin: 0;
-  font-size: 0.91rem;
+  font-size: 0.9rem;
   color: var(--text-secondary);
-  line-height: 1.58;
+  line-height: 1.56;
 }
 
 .key-points-list {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 7px;
 }
 
 .key-points-list li {
   position: relative;
   padding-left: 22px;
-  font-size: 0.93rem;
+  font-size: 0.91rem;
   color: var(--text-secondary);
-  line-height: 1.58;
+  line-height: 1.56;
 }
 
 .key-points-list li::before {
   content: "✓";
   position: absolute;
   left: 0;
-  top: 1px;
+  top: 2px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -586,8 +794,8 @@ a {
 }
 
 .card-footer {
-  margin-top: 18px;
-  padding-top: 15px;
+  margin-top: 14px;
+  padding-top: 13px;
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
@@ -600,7 +808,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -609,12 +817,12 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 16px;
+  padding: 7px 15px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 800;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   text-decoration: none;
   transition: all 0.18s ease;
 }
@@ -624,6 +832,31 @@ a {
   color: #ffffff;
   text-decoration: none;
   transform: translateX(2px);
+}
+
+.load-more-wrap {
+  text-align: center;
+  margin: 18px 0 8px;
+}
+
+.load-more-btn {
+  padding: 11px 24px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.18s ease;
+}
+
+.load-more-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
 }
 
 /* Magazine Archive List */
@@ -762,9 +995,13 @@ a {
 
 @media (max-width: 680px) {
   .hero-banner { padding: 26px 22px 24px; border-radius: 20px; }
-  .briefing-card { padding: 22px 18px 20px; border-radius: 20px; }
+  .card-summary-trigger { padding: 14px 16px 14px 18px; align-items: flex-start; }
+  .card-detail-body { padding: 2px 16px 18px 18px; }
   .bento-grid { grid-template-columns: 1fr; }
-  .card-headline { font-size: 1.18rem; }
+  .card-headline { font-size: 1.02rem; }
+  .chevron-label { display: none; }
+  .region-segmented { width: 100%; justify-content: space-between; }
+  .region-btn { flex: 1; text-align: center; }
   .archive-item { flex-direction: column; align-items: flex-start; gap: 10px; }
   .archive-left { align-items: flex-start; }
 }
@@ -806,40 +1043,109 @@ APP_JS = """\
     });
   }
 
+  // Accordion expand/collapse per card + Expand/Collapse All button
+  const allCards = Array.from(document.querySelectorAll('.briefing-card'));
+  const toggleAllBtn = document.getElementById('toggle-all-cards-btn');
+
+  function setCardOpen(card, open) {
+    card.classList.toggle('is-open', open);
+    const trigger = card.querySelector('.card-summary-trigger');
+    const label = card.querySelector('.chevron-label');
+    if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (label) label.textContent = open ? '접기' : '상세';
+  }
+
+  function syncToggleAllLabel() {
+    if (!toggleAllBtn) return;
+    const visibleCards = allCards.filter(function (c) { return !c.classList.contains('hidden'); });
+    const anyClosed = visibleCards.some(function (c) { return !c.classList.contains('is-open'); });
+    toggleAllBtn.textContent = anyClosed ? '↕ 전체 펼치기' : '↕ 전체 접기';
+  }
+
+  allCards.forEach(function (card) {
+    const trigger = card.querySelector('.card-summary-trigger');
+    if (!trigger) return;
+    trigger.addEventListener('click', function () {
+      const nextOpen = !card.classList.contains('is-open');
+      setCardOpen(card, nextOpen);
+      syncToggleAllLabel();
+    });
+  });
+
+  if (toggleAllBtn) {
+    toggleAllBtn.addEventListener('click', function () {
+      const visibleCards = allCards.filter(function (c) { return !c.classList.contains('hidden'); });
+      const shouldOpen = visibleCards.some(function (c) { return !c.classList.contains('is-open'); });
+      visibleCards.forEach(function (c) { setCardOpen(c, shouldOpen); });
+      syncToggleAllLabel();
+    });
+  }
+
   const searchInput = document.getElementById('search-input');
   const chips = document.querySelectorAll('.filter-chip');
-  const filterableCards = document.querySelectorAll('[data-filter-card]');
+  const regionBtns = document.querySelectorAll('[data-region-filter]');
+  const filterableCards = Array.from(document.querySelectorAll('[data-filter-card]'));
   const filterEmpty = document.getElementById('filter-empty-state');
   const visibleCounter = document.getElementById('visible-count-label');
+  const loadMoreWrap = document.getElementById('load-more-wrap');
+  const loadMoreBtn = document.getElementById('load-more-btn');
 
   if (!searchInput && chips.length === 0) return;
 
   let activeCat = 'ALL';
+  let activeRegion = 'ALL';
+  const PAGE_STEP = 12;
+  let visibleLimit = PAGE_STEP;
 
-  function applyFilter() {
+  function applyFilter(collapseAllOnFilter) {
     const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
-    let visibleCount = 0;
+    const isDefaultFeed = (activeCat === 'ALL' && activeRegion === 'ALL' && !query);
+    let matchedCards = [];
 
     filterableCards.forEach(function (card) {
+      if (collapseAllOnFilter) {
+        setCardOpen(card, false);
+      }
       const cat = card.getAttribute('data-category') || '';
+      const regionScope = card.getAttribute('data-region-scope') || 'national';
       const text = (card.getAttribute('data-search-text') || '').toLowerCase();
-      const catMatch = activeCat === 'ALL' || cat === activeCat || text.indexOf(activeCat.toLowerCase()) !== -1;
+
+      const catMatch = activeCat === 'ALL' || cat === activeCat;
+      const regionMatch = activeRegion === 'ALL' || regionScope === activeRegion;
       const queryMatch = !query || text.indexOf(query) !== -1;
 
-      if (catMatch && queryMatch) {
+      if (catMatch && regionMatch && queryMatch) {
+        matchedCards.push(card);
+      } else {
+        card.classList.add('hidden');
+      }
+    });
+
+    const effectiveLimit = isDefaultFeed ? visibleLimit : matchedCards.length;
+    matchedCards.forEach(function (card, index) {
+      if (index < effectiveLimit) {
         card.classList.remove('hidden');
-        visibleCount += 1;
       } else {
         card.classList.add('hidden');
       }
     });
 
     if (visibleCounter) {
-      visibleCounter.textContent = '브리핑 카드 ' + visibleCount + '건';
+      visibleCounter.textContent = '브리핑 카드 ' + matchedCards.length + '건';
     }
     if (filterEmpty) {
-      filterEmpty.classList.toggle('hidden', visibleCount > 0);
+      filterEmpty.classList.toggle('hidden', matchedCards.length > 0);
     }
+    if (loadMoreWrap && loadMoreBtn) {
+      const remaining = matchedCards.length - effectiveLimit;
+      if (isDefaultFeed && remaining > 0) {
+        loadMoreWrap.classList.remove('hidden');
+        loadMoreBtn.textContent = '지난 브리핑 카드 더보기 (+' + remaining + '건) ▾';
+      } else {
+        loadMoreWrap.classList.add('hidden');
+      }
+    }
+    syncToggleAllLabel();
   }
 
   chips.forEach(function (chip) {
@@ -847,13 +1153,31 @@ APP_JS = """\
       chips.forEach(function (c) { c.classList.remove('active'); });
       chip.classList.add('active');
       activeCat = chip.getAttribute('data-chip') || 'ALL';
-      applyFilter();
+      applyFilter(true);
     });
   });
 
-  if (searchInput) {
-    searchInput.addEventListener('input', applyFilter);
+  regionBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      regionBtns.forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      activeRegion = btn.getAttribute('data-region-filter') || 'ALL';
+      applyFilter(true);
+    });
+  });
+
+  if (loadMoreBtn) {
+    loadMoreBtn.addEventListener('click', function () {
+      visibleLimit += PAGE_STEP;
+      applyFilter(false);
+    });
   }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', function () { applyFilter(false); });
+  }
+
+  applyFilter(false);
 })();
 """
 
@@ -861,6 +1185,7 @@ CARD_ACCENT_CLASS = {
     "세금·절세": "card-accent-tax",
     "지원금·혜택": "card-accent-benefit",
     "소상공인·창업": "card-accent-biz",
+    "무료강좌·교육": "card-accent-edu",
     "국내거주 외국인": "card-accent-foreigner",
     "해외진출·체류": "card-accent-global",
     "법규·제도": "card-accent-law",
@@ -872,6 +1197,13 @@ def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = Non
     badge_cls = CATEGORY_BADGE_CLASS.get(card.category, "badge-benefit")
     accent_cls = CARD_ACCENT_CLASS.get(card.category, "card-accent-benefit")
     cat_icon = CATEGORY_ICONS.get(card.category, "📌")
+    is_national = card.region == "전국"
+    region_scope = "national" if is_national else "local"
+    region_badge_html = (
+        '<span class="region-badge region-national">🌐 전국 공통</span>'
+        if is_national
+        else f'<span class="region-badge region-local">📍 {html.escape(card.region)}</span>'
+    )
     tags_html = "".join(
         f'<span class="target-tag">#{html.escape(tag)}</span>' for tag in card.target_tags
     )
@@ -885,6 +1217,8 @@ def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = Non
     )
     searchable_blob = " ".join(
         [
+            card.region,
+            "전국 공통" if is_national else f"{card.region} 지역",
             card.category,
             " ".join(card.target_tags),
             card.headline,
@@ -896,41 +1230,52 @@ def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = Non
     )
 
     return f"""
-    <article class="briefing-card {accent_cls}" data-filter-card="1" data-category="{html.escape(card.category)}" data-search-text="{html.escape(searchable_blob)}">
-      <div class="card-top-bar">
-        <div class="card-meta-row">
-          <span class="card-num-pill">{idx:02d}</span>
-          <span class="cat-badge {badge_cls}">{cat_icon} {html.escape(card.category)}</span>
-          {tags_html}
-          {date_badge}
+    <article class="briefing-card {accent_cls}" data-filter-card="1" data-category="{html.escape(card.category)}" data-region-scope="{region_scope}" data-region-name="{html.escape(card.region)}" data-search-text="{html.escape(searchable_blob)}">
+      <button class="card-summary-trigger" type="button" aria-expanded="false">
+        <div class="card-summary-main">
+          <div class="card-meta-row">
+            <span class="card-num-pill">{idx:02d}</span>
+            {region_badge_html}
+            <span class="cat-badge {badge_cls}">{cat_icon} {html.escape(card.category)}</span>
+            {tags_html}
+            {date_badge}
+          </div>
+          <h3 class="card-headline">{html.escape(card.headline)}</h3>
+          <p class="card-preview-line">💡 {html.escape(card.one_line_summary)}</p>
         </div>
-      </div>
-      <h3 class="card-headline">{html.escape(card.headline)}</h3>
-      <div class="summary-callout">
-        <span class="summary-label">💡 핵심 한 줄 요약</span>
-        <p class="summary-text">{html.escape(card.one_line_summary)}</p>
-      </div>
-      <div class="bento-grid">
-        <div class="bento-box bento-box-full">
-          <div class="bento-title">✨ 꼭 챙길 핵심 내용</div>
-          <ul class="key-points-list">
-            {points_html}
-          </ul>
+        <span class="card-chevron-pill"><span class="chevron-label">상세</span><span class="chevron-icon">▾</span></span>
+      </button>
+      <div class="card-detail-panel">
+        <div class="card-detail-inner">
+          <div class="card-detail-body">
+            <div class="summary-callout">
+              <span class="summary-label">💡 핵심 한 줄 요약</span>
+              <p class="summary-text">{html.escape(card.one_line_summary)}</p>
+            </div>
+            <div class="bento-grid">
+              <div class="bento-box bento-box-full">
+                <div class="bento-title">✨ 꼭 챙길 핵심 내용</div>
+                <ul class="key-points-list">
+                  {points_html}
+                </ul>
+              </div>
+              <div class="bento-box">
+                <div class="bento-title">🎯 누구에게 해당되나요?</div>
+                <p>{html.escape(card.eligibility)}</p>
+              </div>
+              <div class="bento-box">
+                <div class="bento-title">📌 신청·확인 방법</div>
+                <p>{html.escape(card.action_guide)}</p>
+              </div>
+            </div>
+            <div class="card-footer">
+              <span class="source-agency">🏛 공식 출처: {html.escape(card.source_name)}</span>
+              <a class="source-btn" href="{html.escape(card.source_url)}" target="_blank" rel="noopener noreferrer">
+                공식 원문 보러가기 &rarr;
+              </a>
+            </div>
+          </div>
         </div>
-        <div class="bento-box">
-          <div class="bento-title">🎯 누구에게 해당되나요?</div>
-          <p>{html.escape(card.eligibility)}</p>
-        </div>
-        <div class="bento-box">
-          <div class="bento-title">📌 신청·확인 방법</div>
-          <p>{html.escape(card.action_guide)}</p>
-        </div>
-      </div>
-      <div class="card-footer">
-        <span class="source-agency">🏛 공식 출처: {html.escape(card.source_name)}</span>
-        <a class="source-btn" href="{html.escape(card.source_url)}" target="_blank" rel="noopener noreferrer">
-          공식 원문 보러가기 &rarr;
-        </a>
       </div>
     </article>
     """
@@ -1098,7 +1443,17 @@ def build_static_site(
           <div class="issue-opening-box">{html.escape(issue.opening_note)}</div>
         </section>
 
-        <div style="margin-top:26px;">
+        <div class="feed-header-row" style="margin-top:22px;">
+          <div class="feed-header-left">
+            <span>📌 이 호의 브리핑 ({len(issue.cards)}건)</span>
+            <span class="feed-hint">&middot; 항목을 클릭하면 상세 내용이 펼쳐집니다</span>
+          </div>
+          <div class="feed-header-right">
+            <button class="expand-all-btn" id="toggle-all-cards-btn" type="button">↕ 전체 펼치기</button>
+          </div>
+        </div>
+
+        <div>
           {cards_html}
         </div>
 
@@ -1163,21 +1518,29 @@ def build_static_site(
           <div class="site-tagline-bar">✦ {html.escape(config.site_subtitle)}</div>
         </section>
 
-        <section class="filter-bar" aria-label="브리핑 검색 및 분야 필터">
-          <div class="search-wrap">
-            <span class="search-icon">🔍</span>
-            <input
-              type="search"
-              id="search-input"
-              class="search-input"
-              placeholder="관심 키워드 검색 (예: 연말정산, 소상공인, 비자, 해외취업, 수출바우처, 청년...)"
-            />
+        <section class="filter-bar" aria-label="브리핑 검색·지역 및 분야 필터">
+          <div class="filter-top-row">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input
+                type="search"
+                id="search-input"
+                class="search-input"
+                placeholder="관심 키워드·지역 검색 (예: 연말정산, 무료강좌, 내일배움카드, 서울, 경기...)"
+              />
+            </div>
+            <div class="region-segmented" role="group" aria-label="적용 지역 필터">
+              <button class="region-btn active" type="button" data-region-filter="ALL">전체 지역</button>
+              <button class="region-btn" type="button" data-region-filter="national">🌐 전국 공통만</button>
+              <button class="region-btn" type="button" data-region-filter="local">📍 지자체 혜택</button>
+            </div>
           </div>
           <div class="chip-row">
             <button class="filter-chip active" type="button" data-chip="ALL">✨ 전체 보기</button>
             <button class="filter-chip" type="button" data-chip="세금·절세">💰 세금·절세</button>
             <button class="filter-chip" type="button" data-chip="지원금·혜택">🎁 지원금·혜택</button>
             <button class="filter-chip" type="button" data-chip="소상공인·창업">🏪 소상공인·창업</button>
+            <button class="filter-chip" type="button" data-chip="무료강좌·교육">🎓 무료강좌·교육</button>
             <button class="filter-chip" type="button" data-chip="국내거주 외국인">🌏 국내거주 외국인</button>
             <button class="filter-chip" type="button" data-chip="해외진출·체류">✈️ 해외진출·체류</button>
             <button class="filter-chip" type="button" data-chip="법규·제도">⚖️ 법규·제도</button>
@@ -1186,15 +1549,24 @@ def build_static_site(
         </section>
 
         <div class="feed-header-row">
-          <span>📌 최신 정책 큐레이션 피드</span>
-          <span id="visible-count-label">브리핑 카드 {total_visible_cards}건</span>
+          <div class="feed-header-left">
+            <span>📌 최신 정책 큐레이션 피드</span>
+            <span class="feed-hint">&middot; 클릭하면 상세 내용이 펼쳐집니다</span>
+          </div>
+          <div class="feed-header-right">
+            <span id="visible-count-label">브리핑 카드 {total_visible_cards}건</span>
+            <button class="expand-all-btn" id="toggle-all-cards-btn" type="button">↕ 전체 펼치기</button>
+          </div>
         </div>
 
         <section id="cards-feed">
           {latest_cards_html}
           {older_cards_html}
+          <div id="load-more-wrap" class="load-more-wrap hidden">
+            <button id="load-more-btn" class="load-more-btn" type="button">지난 브리핑 카드 더보기 ▾</button>
+          </div>
           <div id="filter-empty-state" class="disclaimer-box hidden">
-            🔍 선택하신 검색어·필터에 해당하는 브리핑 항목이 없습니다. 다른 키워드나 카테고리를 선택해 보세요!
+            🔍 선택하신 검색어·지역·카테고리에 해당하는 브리핑 항목이 없습니다. 다른 필터를 선택해 보세요!
           </div>
         </section>
 

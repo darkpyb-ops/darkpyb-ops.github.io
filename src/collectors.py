@@ -15,7 +15,7 @@ from pathlib import Path
 
 from src.config import SEASONAL_CALENDAR_PATH, AppConfig
 from src.harness import call_with_exponential_backoff
-from src.models import RawPolicyItem
+from src.models import RawPolicyItem, infer_policy_region
 
 logger = logging.getLogger(__name__)
 
@@ -91,20 +91,63 @@ LIFE_RELEVANT_KEYWORDS = (
     "영사",
     "월드잡",
     "해외주식",
+    # 무료강좌·국비교육·평생학습 특화 키워드
+    "무료강좌",
+    "무료교육",
+    "국비지원",
+    "내일배움카드",
+    "국민내일배움카드",
+    "K-MOOC",
+    "케이무크",
+    "평생학습",
+    "평생교육",
+    "직업훈련",
+    "디지털배움터",
+    "지식배움터",
+    "세금교실",
+    "창업교육",
+    "부트캠프",
+    "K-Digital",
+    "온라인강좌",
+    "수강생",
+    "교육생",
 )
 
 BIZ_KEYWORDS = ("소상공인", "자영업", "노란우산", "정책자금", "소진공", "폐업", "희망리턴", "간이과세", "창업", "점포", "전통시장")
+EDUCATION_KEYWORDS = (
+    "무료강좌",
+    "무료교육",
+    "국비지원",
+    "내일배움카드",
+    "국민내일배움카드",
+    "K-MOOC",
+    "케이무크",
+    "평생학습",
+    "평생교육",
+    "직업훈련",
+    "디지털배움터",
+    "지식배움터",
+    "세금교실",
+    "창업교육",
+    "부트캠프",
+    "K-Digital",
+    "온라인강좌",
+    "수강생 모집",
+    "교육생 모집",
+)
 FOREIGNER_KEYWORDS = ("외국인", "체류", "출입국", "비자", "하이코리아", "다문화", "유학생", "귀화", "영주권", "외국국적동포")
 GLOBAL_KEYWORDS = ("해외취업", "해외진출", "수출바우처", "수출", "월드잡", "워킹홀리데이", "재외국민", "재외동포", "영사", "해외주식", "해외체류", "KOTRA")
 
 
 def classify_domain_bucket(item: RawPolicyItem) -> str:
-    """후보 항목을 4대 타겟 도메인(외국인 / 해외진출 / 소상공인 / 일반생활)으로 분류합니다."""
+    """후보 항목을 5대 타겟 도메인(외국인 / 해외진출 / 무료강좌·교육 / 소상공인 / 일반생활)으로 분류합니다."""
     blob = f"{item.title} {item.target_raw} {item.source_name} {item.summary_raw[:300]}"
     if any(kw in blob for kw in FOREIGNER_KEYWORDS):
         return "foreigner"
     if any(kw in blob for kw in GLOBAL_KEYWORDS):
         return "global"
+    if any(kw in blob for kw in EDUCATION_KEYWORDS):
+        return "education"
     if any(kw in blob for kw in BIZ_KEYWORDS):
         return "biz"
     return "general"
@@ -151,8 +194,13 @@ def _http_get_text(url: str, timeout: int = 15) -> str:
     )
 
 
-def score_life_relevance(title: str, body: str) -> int:
-    """제목과 본문을 바탕으로 일상생활 밀착도 점수를 계산합니다."""
+def score_life_relevance(
+    title: str,
+    body: str,
+    source_name: str = "",
+    target_raw: str = "",
+) -> int:
+    """제목·본문과 적용 지역(전국 vs 지자체)을 바탕으로 일상생활 밀착도 점수를 계산합니다."""
     combined = f"{title} {body}"
     for skip_word in CEREMONIAL_EXCLUDE_KEYWORDS:
         if skip_word in title:
@@ -163,6 +211,12 @@ def score_life_relevance(title: str, body: str) -> int:
             score += 3
         elif kw in combined:
             score += 1
+    if source_name:
+        region = infer_policy_region(source_name, title, target_raw)
+        if region == "전국":
+            score += 5
+        else:
+            score -= 2
     return score
 
 
@@ -429,11 +483,17 @@ def collect_live_items(
         except Exception as exc:
             logger.warning("정책브리핑 API 호출 실패 (다음 소스로 계속 진행): %s", exc)
 
-        # 1-B. 행정안전부 보조금24 API (일반 혜택 + 소상공인·외국인·해외 타겟 검색 병행)
+        # 1-B. 행정안전부 보조금24 API (일반 혜택 + 소상공인·무료강좌·외국인·해외 타겟 검색 병행)
         gov24_queries = [
-            ("보조금24 일반", f"?serviceKey={encoded_key}&page=1&perPage=30&returnType=JSON"),
+            ("보조금24 일반", f"?serviceKey={encoded_key}&page=1&perPage=50&returnType=JSON"),
         ]
-        for kw_label, kw in (("소상공인", "소상공인"), ("국내외국인", "외국인"), ("해외진출", "해외")):
+        for kw_label, kw in (
+            ("소상공인", "소상공인"),
+            ("무료강좌·교육", "교육"),
+            ("평생학습·훈련", "학습"),
+            ("국내외국인", "외국인"),
+            ("해외진출", "해외"),
+        ):
             cond_param = urllib.parse.quote("cond[서비스명::LIKE]", safe="")
             kw_encoded = urllib.parse.quote(kw, safe="")
             gov24_queries.append(
@@ -496,20 +556,23 @@ def collect_live_items(
         if item.item_id in seen_ids or item.item_id in seen_in_batch:
             continue
         seen_in_batch.add(item.item_id)
-        relevance = score_life_relevance(item.title, item.summary_raw)
+        relevance = score_life_relevance(
+            item.title, item.summary_raw, item.source_name, item.target_raw
+        )
         if relevance < 0:
             continue
-        # 시즌 세무 캘린더는 신규 API 뉴스가 충분할 때는 보조로, 부족할 때는 든든한 백업으로 작동
+        # 시즌 세무·무료강좌 캘린더는 신규 API 뉴스가 충분할 때는 보조로, 부족할 때는 든든한 백업으로 작동
         if item.source_type == "seasonal_calendar":
-            relevance = min(relevance, 4)
+            relevance = min(relevance, 6)
         fresh_items.append((relevance, item))
 
     fresh_items.sort(key=lambda pair: pair[0], reverse=True)
 
-    # 도메인 균형 쿼터 선별: 일반 가계·세금뿐 아니라 소상공인, 국내거주 외국인, 해외진출 후보가 고르게 AI에 전달되도록 보장
+    # 도메인 균형 쿼터 선별 + 전국 공통 정책 우선 배정 (특정 지자체 한정 항목은 전체 후보 중 최대 2건까지만 허용)
     buckets: dict[str, list[RawPolicyItem]] = {
         "general": [],
         "biz": [],
+        "education": [],
         "foreigner": [],
         "global": [],
     }
@@ -518,20 +581,45 @@ def collect_live_items(
 
     balanced: list[RawPolicyItem] = []
     picked_ids: set[str] = set()
-    domain_quotas = (("general", 6), ("biz", 4), ("foreigner", 3), ("global", 3))
-    for domain_key, quota in domain_quotas:
-        for item in buckets[domain_key][:quota]:
-            if item.item_id not in picked_ids:
-                balanced.append(item)
-                picked_ids.add(item.item_id)
+    local_count = 0
+    max_local_candidates = 2
 
-    # 남은 슬롯(최대 16건)은 전체 점수 상위 항목으로 보충
+    def _try_pick(candidate: RawPolicyItem) -> bool:
+        nonlocal local_count
+        if candidate.item_id in picked_ids:
+            return False
+        is_local = (
+            infer_policy_region(candidate.source_name, candidate.title, candidate.target_raw)
+            != "전국"
+        )
+        if is_local and local_count >= max_local_candidates:
+            return False
+        balanced.append(candidate)
+        picked_ids.add(candidate.item_id)
+        if is_local:
+            local_count += 1
+        return True
+
+    domain_quotas = (
+        ("general", 5),
+        ("education", 4),
+        ("biz", 3),
+        ("foreigner", 3),
+        ("global", 3),
+    )
+    for domain_key, quota in domain_quotas:
+        added_in_domain = 0
+        for item in buckets[domain_key]:
+            if added_in_domain >= quota:
+                break
+            if _try_pick(item):
+                added_in_domain += 1
+
+    # 남은 슬롯(최대 18건)은 전체 점수 상위 항목으로 보충
     for _, item in fresh_items:
-        if len(balanced) >= 16:
+        if len(balanced) >= 18:
             break
-        if item.item_id not in picked_ids:
-            balanced.append(item)
-            picked_ids.add(item.item_id)
+        _try_pick(item)
 
     return balanced
 
@@ -612,6 +700,21 @@ def collect_demo_items(target_date: date) -> list[RawPolicyItem]:
             target_raw="국내 거주 등록외국인 및 해외취업 희망 대한민국 청년",
             period_raw="체류지 변경 후 15일 이내 / 해외 근로계약 전 사전 등록",
             url="https://www.hikorea.go.kr",
+            published_at=ds,
+        ),
+        RawPolicyItem(
+            item_id=f"demo-{ds}-free-course-kmooc-hrd",
+            source_type="subsidy24",
+            source_name="고용노동부 고용24 · 교육부 K-MOOC",
+            title="국민내일배움카드 K-Digital AI 국비 무료강좌 및 K-MOOC 대학 명강의 상시 수강 안내",
+            summary_raw=(
+                "구직자·직장인·자영업자 누구나 신청 가능한 국민내일배움카드를 발급받으면 5년간 기본 300만 원에서 최대 500만 원 한도 내에서 "
+                "AI·데이터·세무회계·자격증 실무 과정을 국비지원으로 수강할 수 있으며, K-Digital 기초역량훈련 과정도 온라인으로 편리하게 이용할 수 있습니다. "
+                "또한 국가평생교육진흥원 케이무크(K-MOOC)에서는 회원가입만으로 국내 주요 대학의 인문·경제·외국어·IT 명강의를 100% 무료로 수강하고 이수증을 발급받을 수 있습니다."
+            ),
+            target_raw="직무 역량 강화 및 평생학습을 희망하는 국민 누구나 (재직자·구직자·자영업자·대학생)",
+            period_raw="연중 상시 신청 및 기수별 개강 일정 확인",
+            url="https://www.work24.go.kr",
             published_at=ds,
         ),
     ]
