@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-02T09:16:40+09:00",
+  "updated_at": "2026-12-03T07:48:12+09:00",
   "seen_ids": [
     "demo-2026-11-28-yearend-preview",
     "demo-2026-11-28-dividend-separate-tax",
@@ -36,6 +36,12 @@
     "gov24-142100000052",
     "gov24-172100000015",
     "gov24-119200000136",
-    "rss-IdBBSMSTR_000000000008nttId131362"
+    "rss-IdBBSMSTR_000000000008nttId131362",
+    "gov24-134200000003",
+    "seasonal-2026-edu-nts-tax-class-and-semas-edu",
+    "gov24-142100000070",
+    "gov24-149200000040",
+    "gov24-154300000016",
+    "rss-IdBBSMSTR_000000000008nttId131323"
   ]
 }
