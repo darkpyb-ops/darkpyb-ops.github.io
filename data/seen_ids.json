@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-01T18:23:54+09:00",
+  "updated_at": "2026-12-02T09:16:40+09:00",
   "seen_ids": [
     "demo-2026-11-28-yearend-preview",
     "demo-2026-11-28-dividend-separate-tax",
@@ -30,6 +30,12 @@
     "rss-IdBBSMSTR_000000000008nttId131335",
     "gov24-356000000117",
     "gov24-401000000110",
-    "gov24-142000000121"
+    "gov24-142000000121",
+    "rss-IdBBSMSTR_000000000008nttId131325",
+    "seasonal-2026-edu-kmooc-university-courses",
+    "gov24-142100000052",
+    "gov24-172100000015",
+    "gov24-119200000136",
+    "rss-IdBBSMSTR_000000000008nttId131362"
   ]
 }

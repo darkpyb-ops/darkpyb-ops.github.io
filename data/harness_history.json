@@ -84,5 +84,18 @@
     "prompt_tokens_saved_pct": 45.0,
     "violations_caught": [],
     "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-12-02T09:16:40+09:00",
+    "target_date": "2026-12-02",
+    "mode": "gemini_verified",
+    "status": "healthy",
+    "candidates_count": 18,
+    "published_cards_count": 6,
+    "resolved_model": "gemini-3.6-flash",
+    "llm_attempts": 5,
+    "prompt_tokens_saved_pct": 42.2,
+    "violations_caught": [],
+    "site_integrity_passed": true
   }
 ]
