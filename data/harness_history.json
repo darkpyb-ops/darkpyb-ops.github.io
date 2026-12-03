@@ -112,5 +112,20 @@
       "Card #1 (gov24-134200000003): 원문에 존재하지 않는 수치 '86만 원'이(가) 감지되었습니다. 원문에 명시된 숫자만 사용하거나 수치 추측을 제거하세요."
     ],
     "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-12-04T06:39:29+09:00",
+    "target_date": "2026-12-04",
+    "mode": "degraded_fallback",
+    "status": "fallback",
+    "candidates_count": 18,
+    "published_cards_count": 6,
+    "resolved_model": "fallback(attempted:gemini-3-flash-preview)",
+    "llm_attempts": 9,
+    "prompt_tokens_saved_pct": 39.7,
+    "violations_caught": [
+      "LLM runtime exception fallback: HTTP Error 503: Service Unavailable [model=gemini-3-flash-preview] {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}"
+    ],
+    "site_integrity_passed": true
   }
 ]
