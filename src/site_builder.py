@@ -13,6 +13,7 @@ from src.config import SITE_OUTPUT_DIR, AppConfig
 from src.foreigner_hub import render_foreigner_hub_body
 from src.harness import HARNESS_HISTORY_PATH
 from src.models import BriefingCard, DailyIssue
+from src.toolkit_hub import render_hub_duo_banners, render_toolkit_hub_body
 
 KST = timezone(timedelta(hours=9))
 
@@ -217,7 +218,8 @@ button {
   transition: border-color 0.2s var(--ease-out), color 0.2s var(--ease-out), background 0.2s var(--ease-out);
 }
 
-.pill-action:hover {
+.pill-action:hover,
+.pill-action.is-active {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--surface);
@@ -1208,6 +1210,250 @@ button {
   display: none !important;
 }
 
+/* Hub Duo Banners (Monthly D-Day + English Guide) & Toolkit Hub Styles */
+.hub-duo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: -12px 0 24px;
+}
+
+.hub-banner-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 15px 20px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: var(--shadow-sheet);
+  transition: border-color 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+}
+
+.hub-banner-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.hub-banner-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hub-banner-top .expat-spotlight-cta {
+  margin-left: auto;
+}
+
+.hub-banner-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+.hub-banner-title {
+  font-size: 0.89rem;
+  font-weight: 720;
+  line-height: 1.42;
+  color: var(--ink);
+  word-break: keep-all;
+}
+
+.expat-pill-ink {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.console-filter-group {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.console-filter-group + .console-filter-group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.console-row-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  padding-top: 7px;
+}
+
+.persona-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+}
+
+.persona-chip:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.persona-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.refund-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 38px;
+}
+
+.refund-grid-duo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.refund-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sheet);
+  transition: border-color 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+}
+
+.refund-card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+}
+
+.refund-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.refund-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+
+.refund-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.refund-title {
+  margin: 2px 0 0;
+  font-size: 1.06rem;
+  font-weight: 760;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  word-break: keep-all;
+}
+
+.refund-agency {
+  margin: -4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.refund-summary {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.58;
+  color: var(--ink-secondary);
+  word-break: keep-all;
+}
+
+.refund-meta-box {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.refund-caution {
+  color: var(--ink-muted);
+}
+
+.refund-cta-btn {
+  margin-top: auto;
+  justify-content: center;
+  width: 100%;
+}
+
+.cal-month-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cal-month-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-elevated);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 740;
+  cursor: pointer;
+  transition: all 0.18s var(--ease-out);
+}
+
+.cal-month-btn:hover {
+  border-color: var(--ink);
+  background: var(--surface-sunken);
+}
+
+.cal-month-btn.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+.cal-now-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 /* Bilingual Foreigner & Gangwon Hub Styles */
 .expat-spotlight-bar {
   display: flex;
@@ -1282,14 +1528,31 @@ button {
   display: none;
 }
 
+@media (max-width: 980px) {
+  .refund-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 820px) {
-  .hero-grid {
+  .hero-grid,
+  .hub-duo-grid,
+  .refund-grid,
+  .refund-grid-duo {
     grid-template-columns: 1fr;
   }
   .brand-edition-tag,
   .hud-readout,
-  .search-kbd {
+  .search-kbd,
+  .nav-archive-link {
     display: none;
+  }
+  .console-filter-group {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .console-row-label {
+    padding-top: 0;
   }
   .dossier-grid {
     grid-template-columns: 1fr;
@@ -1610,7 +1873,20 @@ APP_JS = """\
     }
   });
 
+  // 9B. Live Monthly D-Day Readout (Auto-synced to KST Date)
+  const ddayEl = document.getElementById('live-month-dday');
+  if (ddayEl) {
+    const kstNow = new Date(Date.now() + 9 * 3600 * 1000);
+    const yr = kstNow.getUTCFullYear();
+    const mo = kstNow.getUTCMonth() + 1;
+    const dy = kstNow.getUTCDate();
+    const lastDay = new Date(Date.UTC(yr, mo, 0)).getUTCDate();
+    const left = Math.max(0, lastDay - dy);
+    ddayEl.textContent = mo + '월 마감 ' + (left === 0 ? 'D-DAY' : 'D-' + left);
+  }
+
   const chips = document.querySelectorAll('.filter-chip');
+  const personaChips = document.querySelectorAll('[data-persona-chip]');
   const regionBtns = document.querySelectorAll('[data-region-filter]');
   const filterableCards = Array.from(document.querySelectorAll('[data-filter-card]'));
   const filterEmpty = document.getElementById('filter-empty-state');
@@ -1618,89 +1894,103 @@ APP_JS = """\
   const loadMoreWrap = document.getElementById('load-more-wrap');
   const loadMoreBtn = document.getElementById('load-more-btn');
 
-  if (!searchInput && chips.length === 0) return;
+  if (filterableCards.length > 0) {
+    let activeCat = 'ALL';
+    let activePersona = 'ALL';
+    let activeRegion = 'ALL';
+    const PAGE_STEP = 12;
+    let visibleLimit = PAGE_STEP;
 
-  let activeCat = 'ALL';
-  let activeRegion = 'ALL';
-  const PAGE_STEP = 12;
-  let visibleLimit = PAGE_STEP;
+    function applyFilter(collapseAllOnFilter) {
+      const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      const isDefaultFeed = (activeCat === 'ALL' && activePersona === 'ALL' && activeRegion === 'ALL' && !query);
+      const matchedCards = [];
 
-  function applyFilter(collapseAllOnFilter) {
-    const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
-    const isDefaultFeed = (activeCat === 'ALL' && activeRegion === 'ALL' && !query);
-    const matchedCards = [];
+      filterableCards.forEach(function (card) {
+        if (collapseAllOnFilter) setCardOpen(card, false);
+        const cat = card.getAttribute('data-category') || '';
+        const personas = (card.getAttribute('data-personas') || '').split(' ');
+        const regionScope = card.getAttribute('data-region-scope') || 'national';
+        const text = (card.getAttribute('data-search-text') || '').toLowerCase();
 
-    filterableCards.forEach(function (card) {
-      if (collapseAllOnFilter) setCardOpen(card, false);
-      const cat = card.getAttribute('data-category') || '';
-      const regionScope = card.getAttribute('data-region-scope') || 'national';
-      const text = (card.getAttribute('data-search-text') || '').toLowerCase();
+        const catMatch = activeCat === 'ALL' || cat === activeCat;
+        const personaMatch = activePersona === 'ALL' || personas.indexOf(activePersona) !== -1;
+        const regionMatch = activeRegion === 'ALL' || regionScope === activeRegion;
+        const queryMatch = !query || text.indexOf(query) !== -1;
 
-      const catMatch = activeCat === 'ALL' || cat === activeCat;
-      const regionMatch = activeRegion === 'ALL' || regionScope === activeRegion;
-      const queryMatch = !query || text.indexOf(query) !== -1;
+        if (catMatch && personaMatch && regionMatch && queryMatch) {
+          matchedCards.push(card);
+        } else {
+          card.classList.add('hidden');
+        }
+      });
 
-      if (catMatch && regionMatch && queryMatch) {
-        matchedCards.push(card);
-      } else {
-        card.classList.add('hidden');
+      const effectiveLimit = isDefaultFeed ? visibleLimit : matchedCards.length;
+      matchedCards.forEach(function (card, index) {
+        if (index < effectiveLimit) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+
+      if (visibleCounter) {
+        visibleCounter.textContent = String(matchedCards.length).padStart(2, '0') + ' ITEMS';
       }
-    });
-
-    const effectiveLimit = isDefaultFeed ? visibleLimit : matchedCards.length;
-    matchedCards.forEach(function (card, index) {
-      if (index < effectiveLimit) {
-        card.classList.remove('hidden');
-      } else {
-        card.classList.add('hidden');
+      if (filterEmpty) {
+        filterEmpty.classList.toggle('hidden', matchedCards.length > 0);
       }
-    });
-
-    if (visibleCounter) {
-      visibleCounter.textContent = String(matchedCards.length).padStart(2, '0') + ' ITEMS';
-    }
-    if (filterEmpty) {
-      filterEmpty.classList.toggle('hidden', matchedCards.length > 0);
-    }
-    if (loadMoreWrap && loadMoreBtn) {
-      const remaining = matchedCards.length - effectiveLimit;
-      if (isDefaultFeed && remaining > 0) {
-        loadMoreWrap.classList.remove('hidden');
-        loadMoreBtn.textContent = '지난 브리핑 더 불러오기 (+' + remaining + ')';
-      } else {
-        loadMoreWrap.classList.add('hidden');
+      if (loadMoreWrap && loadMoreBtn) {
+        const remaining = matchedCards.length - effectiveLimit;
+        if (isDefaultFeed && remaining > 0) {
+          loadMoreWrap.classList.remove('hidden');
+          loadMoreBtn.textContent = '지난 브리핑 더 불러오기 (+' + remaining + ')';
+        } else {
+          loadMoreWrap.classList.add('hidden');
+        }
       }
+      syncToggleAllLabel();
     }
-    syncToggleAllLabel();
-  }
 
-  chips.forEach(function (chip) {
-    chip.addEventListener('click', function () {
-      chips.forEach(function (c) { c.classList.remove('active'); });
-      chip.classList.add('active');
-      activeCat = chip.getAttribute('data-chip') || 'ALL';
-      applyFilter(true);
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        chips.forEach(function (c) { c.classList.remove('active'); });
+        chip.classList.add('active');
+        activeCat = chip.getAttribute('data-chip') || 'ALL';
+        applyFilter(true);
+      });
     });
-  });
 
-  regionBtns.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      regionBtns.forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      activeRegion = btn.getAttribute('data-region-filter') || 'ALL';
-      applyFilter(true);
+    personaChips.forEach(function (pBtn) {
+      pBtn.addEventListener('click', function () {
+        personaChips.forEach(function (b) { b.classList.remove('active'); });
+        pBtn.classList.add('active');
+        activePersona = pBtn.getAttribute('data-persona-chip') || 'ALL';
+        applyFilter(true);
+      });
     });
-  });
 
-  if (loadMoreBtn) {
-    loadMoreBtn.addEventListener('click', function () {
-      visibleLimit += PAGE_STEP;
-      applyFilter(false);
+    regionBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        regionBtns.forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        activeRegion = btn.getAttribute('data-region-filter') || 'ALL';
+        applyFilter(true);
+      });
     });
-  }
 
-  if (searchInput) {
-    searchInput.addEventListener('input', function () { applyFilter(false); });
+    if (loadMoreBtn) {
+      loadMoreBtn.addEventListener('click', function () {
+        visibleLimit += PAGE_STEP;
+        applyFilter(false);
+      });
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', function () { applyFilter(false); });
+    }
+
+    applyFilter(false);
   }
 
   // 10. Bilingual Expat & Gangwon Hub Controls (EN / KR / BOTH + Topic Chips)
@@ -1732,15 +2022,172 @@ APP_JS = """\
     });
   }
 
-  applyFilter(false);
+  // 11. Annual Tax & Benefit Calendar Controls (toolkit.html)
+  const calBar = document.getElementById('cal-month-bar');
+  if (calBar) {
+    const calBtns = document.querySelectorAll('[data-cal-month]');
+    const calCards = Array.from(document.querySelectorAll('[data-cal-card]'));
+    const calHeading = document.getElementById('cal-active-heading');
+    const calCounter = document.getElementById('cal-count-readout');
+
+    function selectCalendarMonth(targetMonth) {
+      calBtns.forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-cal-month') === targetMonth);
+      });
+      let shown = 0;
+      calCards.forEach(function (card) {
+        setCardOpen(card, false);
+        const months = (card.getAttribute('data-cal-months') || '').split(',');
+        const show = targetMonth === 'ALL' || months.indexOf(targetMonth) !== -1;
+        card.classList.toggle('hidden', !show);
+        if (show) shown += 1;
+      });
+      if (calHeading) {
+        calHeading.textContent = targetMonth === 'ALL' ? '1~12월 연중 전체 체크리스트' : (targetMonth + '월 필수 체크리스트');
+      }
+      if (calCounter) {
+        calCounter.textContent = String(shown).padStart(2, '0') + (targetMonth === 'ALL' ? ' TOTAL ITEMS' : (' ITEMS IN ' + targetMonth + '월'));
+      }
+      syncToggleAllLabel();
+    }
+
+    calBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        selectCalendarMonth(btn.getAttribute('data-cal-month') || 'ALL');
+      });
+    });
+
+    const liveKstMonth = String(new Date(Date.now() + 9 * 3600 * 1000).getUTCMonth() + 1);
+    selectCalendarMonth(liveKstMonth);
+  }
 })();
 """
+
+
+PERSONA_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "youth",
+        (
+            "청년",
+            "대학생",
+            "유학생",
+            "취업준비",
+            "구직",
+            "신혼",
+            "출산",
+            "육아",
+            "영아",
+            "아동",
+            "자녀",
+            "임산부",
+            "학자금",
+            "장학",
+            "19세",
+            "34세",
+            "39세",
+        ),
+    ),
+    (
+        "biz",
+        (
+            "소상공인",
+            "자영업",
+            "사업자",
+            "창업",
+            "프리랜서",
+            "n잡",
+            "노란우산",
+            "간이과세",
+            "부가가치세",
+            "종합소득세",
+            "법인",
+            "중소기업",
+            "소기업",
+            "수출",
+            "고용주",
+            "폐업",
+        ),
+    ),
+    (
+        "senior",
+        (
+            "어르신",
+            "노인",
+            "시니어",
+            "은퇴",
+            "퇴직",
+            "중장년",
+            "고령",
+            "60세",
+            "65세",
+            "기초연금",
+            "국민연금",
+            "피부양자",
+            "요양",
+            "치매",
+        ),
+    ),
+    (
+        "worker",
+        (
+            "직장인",
+            "근로자",
+            "근로소득",
+            "임직원",
+            "재직자",
+            "연말정산",
+            "고용보험",
+            "실업급여",
+            "월세",
+            "전세",
+            "임차인",
+            "임대차",
+            "주택",
+            "세대주",
+            "소유자",
+            "운전자",
+            "가입자",
+            "납세자",
+        ),
+    ),
+)
+
+UNIVERSAL_PERSONA_KEYWORDS = ("전 국민", "전국민", "누구나", "모든 국민", "전 세대")
+
+
+def _infer_card_personas(card: BriefingCard) -> str:
+    """카드의 대상자·요약·카테고리 텍스트에서 상황별 페르소나 코드를 결정론적으로 추출합니다."""
+    haystack = " ".join(
+        [
+            card.category,
+            " ".join(card.target_tags),
+            card.headline,
+            card.eligibility,
+            card.one_line_summary,
+        ]
+    ).lower()
+
+    if any(kw in haystack for kw in UNIVERSAL_PERSONA_KEYWORDS):
+        return "worker biz youth senior"
+
+    matched: list[str] = []
+    if card.category == "소상공인·창업":
+        matched.append("biz")
+
+    for code, keywords in PERSONA_RULES:
+        if code not in matched and any(kw in haystack for kw in keywords):
+            matched.append(code)
+
+    if not matched:
+        matched.append("worker")
+    return " ".join(matched)
 
 
 def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = None) -> str:
     cat_code = CATEGORY_CODES.get(card.category, "POLICY")
     is_national = card.region == "전국"
     region_scope = "national" if is_national else "local"
+    personas_str = _infer_card_personas(card)
     region_badge_html = (
         '<span class="region-badge region-national">전국 공통</span>'
         if is_national
@@ -1773,7 +2220,7 @@ def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = Non
     )
 
     return f"""
-    <article class="briefing-card" data-filter-card="1" data-category="{html.escape(card.category)}" data-region-scope="{region_scope}" data-region-name="{html.escape(card.region)}" data-search-text="{html.escape(searchable_blob)}">
+    <article class="briefing-card" data-filter-card="1" data-category="{html.escape(card.category)}" data-personas="{personas_str}" data-region-scope="{region_scope}" data-region-name="{html.escape(card.region)}" data-search-text="{html.escape(searchable_blob)}">
       <button class="card-summary-trigger" type="button" aria-expanded="false">
         <span class="card-index-col">{idx:02d}</span>
         <div class="card-summary-main">
@@ -1864,10 +2311,12 @@ def _render_layout(
     body_html: str,
     total_issues: int = 1,
     is_english_page: bool = False,
+    active_nav: str = "",
 ) -> str:
     css_ver = hashlib.sha256(STYLE_CSS.encode("utf-8")).hexdigest()[:8]
     js_ver = hashlib.sha256(APP_JS.encode("utf-8")).hexdigest()[:8]
     html_lang = "en" if is_english_page else "ko"
+    toolkit_active_cls = " is-active" if active_nav == "toolkit" else ""
     if is_english_page:
         lang_toggle_html = (
             f'<a class="lang-switch-pill" href="{root_prefix}index.html" aria-label="한국어 메인 페이지로 전환">'
@@ -1920,7 +2369,8 @@ def _render_layout(
       <div class="header-actions">
         <span class="hud-readout" id="scroll-pct-readout" aria-hidden="true">INDEX 00%</span>
         {lang_toggle_html}
-        <a class="pill-action" href="{root_prefix}index.html#archive-section">ARCHIVE</a>
+        <a class="pill-action{toolkit_active_cls}" href="{root_prefix}toolkit.html">환급·달력</a>
+        <a class="pill-action nav-archive-link" href="{root_prefix}index.html#archive-section">ARCHIVE</a>
         <button class="pill-action" id="theme-toggle" type="button">DARK</button>
       </div>
     </div>
@@ -1983,6 +2433,7 @@ def _build_rss_xml(issues: list[DailyIssue], config: AppConfig) -> str:
 def _build_sitemap_xml(issues: list[DailyIssue], config: AppConfig) -> str:
     urls = [
         f"  <url><loc>{html.escape(config.site_url)}/</loc></url>",
+        f"  <url><loc>{html.escape(config.site_url)}/toolkit.html</loc></url>",
         f"  <url><loc>{html.escape(config.site_url)}/foreigners.html</loc></url>",
     ]
     for issue in issues:
@@ -2014,6 +2465,7 @@ def build_static_site(
     (assets_dir / "app.js").write_text(APP_JS, encoding="utf-8")
 
     total_issues = len(issues)
+    today_kst = datetime.now(KST).date()
 
     # 1. 개별 날짜 포스트 페이지 생성
     for i, issue in enumerate(issues):
@@ -2118,6 +2570,7 @@ def build_static_site(
             for idx, card in enumerate(older.cards, start=1)
         )
         total_visible_cards = sum(len(iss.cards) for iss in issues[:15])
+        hub_banners_html = render_hub_duo_banners(today_kst)
 
         archive_items_html = "\n".join(
             f"""
@@ -2164,15 +2617,9 @@ def build_static_site(
           </div>
         </section>
 
-        <a class="expat-spotlight-bar" href="foreigners.html">
-          <div class="expat-spotlight-left">
-            <span class="expat-pill">English Guide</span>
-            <span class="expat-spotlight-title">Foreigners in Korea: Visa Subsidies, Gangwon &amp; Inje Pass, F-1-D Nomad Visa &amp; 50%/19% Tax Cuts</span>
-          </div>
-          <span class="expat-spotlight-cta">VIEW IN ENGLISH &#8599;</span>
-        </a>
+        {hub_banners_html}
 
-        <section class="command-console" id="briefing-console" aria-label="브리핑 검색·지역 및 분야 필터">
+        <section class="command-console" id="briefing-console" aria-label="브리핑 검색·상황별·지역 및 분야 필터">
           <div class="filter-top-row">
             <div class="search-wrap">
               <svg class="search-glyph" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -2183,7 +2630,7 @@ def build_static_site(
                 type="search"
                 id="search-input"
                 class="search-input"
-                placeholder="키워드 또는 지역 검색 (예: 연말정산, 무료강좌, 내일배움카드, 서울, 경기...)"
+                placeholder="키워드 또는 지역 검색 (예: 연말정산, 고향사랑, 무료강좌, 인제, 서울...)"
               />
               <span class="search-kbd" aria-hidden="true">/</span>
             </div>
@@ -2193,16 +2640,29 @@ def build_static_site(
               <button class="region-btn" type="button" data-region-filter="local">지자체 한정</button>
             </div>
           </div>
-          <div class="chip-row">
-            <button class="filter-chip active" type="button" data-chip="ALL"><span class="chip-dot"></span>전체</button>
-            <button class="filter-chip" type="button" data-chip="세금·절세"><span class="chip-dot"></span>세금·절세</button>
-            <button class="filter-chip" type="button" data-chip="지원금·혜택"><span class="chip-dot"></span>지원금·혜택</button>
-            <button class="filter-chip" type="button" data-chip="소상공인·창업"><span class="chip-dot"></span>소상공인·창업</button>
-            <button class="filter-chip" type="button" data-chip="무료강좌·교육"><span class="chip-dot"></span>무료강좌·교육</button>
-            <button class="filter-chip" type="button" data-chip="국내거주 외국인"><span class="chip-dot"></span>국내거주 외국인</button>
-            <button class="filter-chip" type="button" data-chip="해외진출·체류"><span class="chip-dot"></span>해외진출·체류</button>
-            <button class="filter-chip" type="button" data-chip="법규·제도"><span class="chip-dot"></span>법규·제도</button>
-            <button class="filter-chip" type="button" data-chip="금융·생활"><span class="chip-dot"></span>금융·생활</button>
+          <div class="console-filter-group">
+            <span class="console-row-label">내 상황</span>
+            <div class="chip-row" role="group" aria-label="대상자 상황별 필터">
+              <button class="persona-chip active" type="button" data-persona-chip="ALL">전체 대상</button>
+              <button class="persona-chip" type="button" data-persona-chip="worker">직장인·일반</button>
+              <button class="persona-chip" type="button" data-persona-chip="biz">사장님·프리랜서</button>
+              <button class="persona-chip" type="button" data-persona-chip="youth">청년·신혼·육아</button>
+              <button class="persona-chip" type="button" data-persona-chip="senior">중장년·어르신</button>
+            </div>
+          </div>
+          <div class="console-filter-group">
+            <span class="console-row-label">분야별</span>
+            <div class="chip-row" role="group" aria-label="정책 분야별 필터">
+              <button class="filter-chip active" type="button" data-chip="ALL"><span class="chip-dot"></span>전체</button>
+              <button class="filter-chip" type="button" data-chip="세금·절세"><span class="chip-dot"></span>세금·절세</button>
+              <button class="filter-chip" type="button" data-chip="지원금·혜택"><span class="chip-dot"></span>지원금·혜택</button>
+              <button class="filter-chip" type="button" data-chip="소상공인·창업"><span class="chip-dot"></span>소상공인·창업</button>
+              <button class="filter-chip" type="button" data-chip="무료강좌·교육"><span class="chip-dot"></span>무료강좌·교육</button>
+              <button class="filter-chip" type="button" data-chip="국내거주 외국인"><span class="chip-dot"></span>국내거주 외국인</button>
+              <button class="filter-chip" type="button" data-chip="해외진출·체류"><span class="chip-dot"></span>해외진출·체류</button>
+              <button class="filter-chip" type="button" data-chip="법규·제도"><span class="chip-dot"></span>법규·제도</button>
+              <button class="filter-chip" type="button" data-chip="금융·생활"><span class="chip-dot"></span>금융·생활</button>
+            </div>
           </div>
         </section>
 
@@ -2227,7 +2687,7 @@ def build_static_site(
         </div>
 
         <div id="filter-empty-state" class="disclaimer-box hidden">
-          선택하신 검색어·지역·분야에 해당하는 브리핑이 없습니다. 다른 필터를 선택해 보세요.
+          선택하신 검색어·상황·지역·분야에 해당하는 브리핑이 없습니다. 다른 필터를 선택해 보세요.
         </div>
 
         <div class="section-divider" id="archive-section" data-reveal>
@@ -2251,6 +2711,22 @@ def build_static_site(
         total_issues=total_issues,
     )
     (output_dir / "index.html").write_text(index_html, encoding="utf-8")
+
+    # 2-A. 잠자는 내 돈(미환급금) 통합 조회 · 1~12월 연간 달력 · 고향사랑기부제 & 강원·인제 워케이션 허브 생성
+    toolkit_html = _render_layout(
+        page_title=f"잠자는 내 돈 6대 통합 조회 · 1~12월 세금 달력 · 고향사랑기부제 & 인제 워케이션 | {config.site_title}",
+        meta_desc=(
+            "수수료 0원 정부·공공기관 공식 미환급금 6대 통합 조회(국세·지방세·건보료·휴면예금·카드포인트·통신비), "
+            "1~12월 연간 세무·지원금 달력, 고향사랑기부제 10만 원 전액 세액공제(+3만 원 답례품) 및 강원·인제 워케이션 가이드."
+        ),
+        canonical_url=f"{config.site_url}/toolkit.html",
+        root_prefix="",
+        config=config,
+        body_html=render_toolkit_hub_body(today_kst),
+        total_issues=total_issues,
+        active_nav="toolkit",
+    )
+    (output_dir / "toolkit.html").write_text(toolkit_html, encoding="utf-8")
 
     # 2-B. 외국인·강원(인제)·디지털노마드 상시 한·영(EN/KR) 허브 페이지 생성 (Google 영문 SEO 타겟)
     foreigners_html = _render_layout(

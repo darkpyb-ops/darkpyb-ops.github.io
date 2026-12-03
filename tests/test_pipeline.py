@@ -521,6 +521,44 @@ class PipelineUnitTests(unittest.TestCase):
         self.assertEqual(caught, [])
         self.assertIn("30%", issue.cards[0].one_line_summary)
 
+    def test_toolkit_hub_calendar_and_persona_filters_render_cleanly(self) -> None:
+        target_dt = date(2026, 12, 3)
+        raw_items = collect_demo_items(target_dt)
+        issue = build_issue_fallback(raw_items, target_dt)
+        cfg = AppConfig(
+            site_title="데일리 생활정책 브리핑",
+            site_subtitle="매일 아침 세금·지원금 큐레이션",
+            site_url="https://darkpyb-ops.github.io",
+            site_author="에디터",
+            data_go_kr_api_key="",
+            law_go_kr_oc="",
+            gemini_api_key="",
+            gemini_model="gemini-2.5-flash",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            out = build_static_site([issue], cfg, output_dir=Path(tmp))
+            report = validate_site_integrity(out)
+            self.assertTrue(report.passed, msg=str(report.violations))
+
+            index_html = (out / "index.html").read_text(encoding="utf-8")
+            self.assertIn('id="live-month-dday"', index_html)
+            self.assertIn('data-persona-chip="worker"', index_html)
+            self.assertIn('data-persona-chip="biz"', index_html)
+            self.assertIn('data-persona-chip="youth"', index_html)
+            self.assertIn('data-persona-chip="senior"', index_html)
+            self.assertIn('data-personas="', index_html)
+
+            toolkit_html = (out / "toolkit.html").read_text(encoding="utf-8")
+            self.assertIn("https://sleepmoney.kinfa.or.kr", toolkit_html)
+            self.assertIn("https://www.cardpoint.or.kr", toolkit_html)
+            self.assertIn("https://www.smartchoice.or.kr", toolkit_html)
+            self.assertIn("https://www.ilovegohyang.go.kr", toolkit_html)
+            self.assertIn("https://worcation.co.kr", toolkit_html)
+            self.assertIn('data-cal-month="12"', toolkit_html)
+
+            sitemap_xml = (out / "sitemap.xml").read_text(encoding="utf-8")
+            self.assertIn("https://darkpyb-ops.github.io/toolkit.html", sitemap_xml)
+
 
 if __name__ == "__main__":
     unittest.main()
