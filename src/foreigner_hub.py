@@ -235,13 +235,13 @@ def render_foreigner_hub_body() -> str:
 
     cards_joined = "\n".join(cards_html_parts)
     return f"""
-    <div data-hub-root="both">
+    <div data-hub-root="en">
       <section class="hero-stage" id="hero-stage">
         <canvas class="hero-mist-canvas" id="hero-mist-canvas" aria-hidden="true"></canvas>
         <div class="hero-grain" aria-hidden="true"></div>
         <div class="hero-content">
           <div class="hero-hud-bar">
-            <span class="hero-live-badge"><span class="pulse-dot"></span>EXPAT &amp; WORKATION DOSSIER &middot; 2026 EDITION</span>
+            <span class="hero-live-badge"><span class="pulse-dot"></span>ENGLISH EDITION &middot; 2026 KOREA GUIDE</span>
             <span class="hero-clock" id="live-kst-clock" aria-hidden="true">SEOUL 07:17:00 KST</span>
           </div>
           <div class="hero-grid">
@@ -249,9 +249,9 @@ def render_foreigner_hub_body() -> str:
               <p class="hero-kicker">Foreigners in Korea &middot; Gangwon &amp; Inje Special Edition</p>
               <h1 class="issue-main-title">Korea Benefits, Tax Cuts &amp; Gangwon Workation Guide</h1>
               <p class="issue-opening-note">
-                Essential 2026 official guide in English &amp; Korean: Visa-specific government subsidies,
+                Essential 2026 official guide for foreign residents &amp; digital nomads: Visa-specific government subsidies,
                 the new <strong>Gangwon Benefit Easy</strong> mobile resident pass (covering Inje &amp; all of Gangwon),
-                the permanent <strong>F-1-D Digital Nomad Visa</strong> (1x GNI outside Seoul), and <strong>50% / 19% Expat Tax Incentives</strong>.
+                the permanent <strong>F-1-D Digital Nomad Visa</strong> (1x GNI outside Seoul), and <strong>50% / 19% Foreigner Tax Incentives</strong>.
               </p>
             </div>
             <aside class="hero-spec-card">
@@ -259,10 +259,10 @@ def render_foreigner_hub_body() -> str:
               <div class="spec-rows">
                 <div class="spec-row"><span class="spec-key">F-1-D Non-Seoul</span><span class="spec-val">1x GNI (~52.4M KRW)</span></div>
                 <div class="spec-row"><span class="spec-key">Gangwon Pass</span><span class="spec-val">ONLINE ARC ISSUE</span></div>
-                <div class="spec-row"><span class="spec-key">Expat Tax Cut</span><span class="spec-val">50% OFF / 19% FLAT</span></div>
+                <div class="spec-row"><span class="spec-key">Tax Incentives</span><span class="spec-val">50% OFF / 19% FLAT</span></div>
               </div>
               <button class="hero-cta-pill" id="hero-jump-btn" type="button">
-                <span>Read Full Guide (EN / KR)</span>
+                <span>Read Full Guide</span>
                 <span aria-hidden="true">&darr;</span>
               </button>
             </aside>
@@ -273,12 +273,12 @@ def render_foreigner_hub_body() -> str:
       <section class="command-console" id="briefing-console" aria-label="Language and Topic Controls">
         <div class="filter-top-row" style="justify-content:space-between;">
           <div style="font-size:0.88rem;font-weight:700;color:var(--ink);">
-            Language Mode &middot; 언어 표시 방식 선택
+            Reading Language &middot; 본문 언어 보기 설정
           </div>
           <div class="region-segmented" role="group" aria-label="Language Mode">
-            <button class="region-btn active" type="button" data-lang-btn="both">EN + 한국어 병기</button>
-            <button class="region-btn" type="button" data-lang-btn="en">English Only</button>
-            <button class="region-btn" type="button" data-lang-btn="kr">한국어만 보기</button>
+            <button class="region-btn active" type="button" data-lang-btn="en">English</button>
+            <button class="region-btn" type="button" data-lang-btn="both">English + Korean</button>
+            <button class="region-btn" type="button" data-lang-btn="kr">Korean</button>
           </div>
         </div>
         <div class="chip-row">
@@ -286,18 +286,18 @@ def render_foreigner_hub_body() -> str:
           <button class="filter-chip" type="button" data-hub-chip="benefits"><span class="chip-dot"></span>01 · Visa Benefits &amp; NHIS</button>
           <button class="filter-chip" type="button" data-hub-chip="gangwon"><span class="chip-dot"></span>02 · Gangwon &amp; Inje Pass</button>
           <button class="filter-chip" type="button" data-hub-chip="nomad"><span class="chip-dot"></span>03 · Digital Nomad Visa (F-1-D)</button>
-          <button class="filter-chip" type="button" data-hub-chip="tax"><span class="chip-dot"></span>04 · 50% / 19% Expat Tax</button>
+          <button class="filter-chip" type="button" data-hub-chip="tax"><span class="chip-dot"></span>04 · 50% / 19% Tax Cuts</button>
         </div>
       </section>
 
       <div class="feed-header-row">
         <div class="feed-header-left">
-          <span class="section-mono-title">VERIFIED EXPAT DOSSIERS</span>
+          <span class="section-mono-title">OFFICIAL KOREA GUIDES</span>
           <span class="feed-hint">Click any row header to collapse or expand</span>
         </div>
         <div class="feed-header-right">
           <span class="count-readout">04 GUIDES</span>
-          <button class="expand-all-btn" id="toggle-all-cards-btn" type="button">전체 접기 −</button>
+          <button class="expand-all-btn" id="toggle-all-cards-btn" type="button">Collapse All −</button>
         </div>
       </div>
 

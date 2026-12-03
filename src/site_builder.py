@@ -223,6 +223,36 @@ button {
   color: var(--surface);
 }
 
+.lang-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 0.76rem;
+  font-weight: 720;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease-out);
+}
+
+.lang-switch-pill:hover {
+  border-color: var(--ink);
+}
+
+.lang-opt {
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: var(--ink-muted);
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+
+.lang-opt.is-active {
+  background: var(--ink);
+  color: var(--surface);
+}
+
 /* Atmospheric WebGL2 Hero Stage (28px Studio Card) */
 .hero-stage {
   position: relative;
@@ -1833,11 +1863,27 @@ def _render_layout(
     config: AppConfig,
     body_html: str,
     total_issues: int = 1,
+    is_english_page: bool = False,
 ) -> str:
     css_ver = hashlib.sha256(STYLE_CSS.encode("utf-8")).hexdigest()[:8]
     js_ver = hashlib.sha256(APP_JS.encode("utf-8")).hexdigest()[:8]
+    html_lang = "en" if is_english_page else "ko"
+    if is_english_page:
+        lang_toggle_html = (
+            f'<a class="lang-switch-pill" href="{root_prefix}index.html" aria-label="한국어 메인 페이지로 전환">'
+            '<span class="lang-opt is-active">English</span>'
+            '<span class="lang-opt">Korean</span>'
+            "</a>"
+        )
+    else:
+        lang_toggle_html = (
+            f'<a class="lang-switch-pill" href="{root_prefix}foreigners.html" aria-label="Switch to English Guide">'
+            '<span class="lang-opt">English</span>'
+            '<span class="lang-opt is-active">Korean</span>'
+            "</a>"
+        )
     return f"""<!DOCTYPE html>
-<html lang="ko" id="top">
+<html lang="{html_lang}" id="top">
 <head>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PDP67D77"></script>
   <script>
@@ -1873,7 +1919,7 @@ def _render_layout(
       </a>
       <div class="header-actions">
         <span class="hud-readout" id="scroll-pct-readout" aria-hidden="true">INDEX 00%</span>
-        <a class="pill-action" href="{root_prefix}foreigners.html">EN &middot; EXPAT</a>
+        {lang_toggle_html}
         <a class="pill-action" href="{root_prefix}index.html#archive-section">ARCHIVE</a>
         <button class="pill-action" id="theme-toggle" type="button">DARK</button>
       </div>
@@ -2120,10 +2166,10 @@ def build_static_site(
 
         <a class="expat-spotlight-bar" href="foreigners.html">
           <div class="expat-spotlight-left">
-            <span class="expat-pill">EN / KR GUIDE</span>
+            <span class="expat-pill">English Guide</span>
             <span class="expat-spotlight-title">Foreigners in Korea: Visa Subsidies, Gangwon &amp; Inje Pass, F-1-D Nomad Visa &amp; 50%/19% Tax Cuts</span>
           </div>
-          <span class="expat-spotlight-cta">OPEN DOSSIER &#8599;</span>
+          <span class="expat-spotlight-cta">VIEW IN ENGLISH &#8599;</span>
         </a>
 
         <section class="command-console" id="briefing-console" aria-label="브리핑 검색·지역 및 분야 필터">
@@ -2210,15 +2256,16 @@ def build_static_site(
     foreigners_html = _render_layout(
         page_title=f"Korea Foreigner Benefits, Tax Cuts & Gangwon-Inje Workation Guide (2026) | {config.site_title}",
         meta_desc=(
-            "2026 official bilingual guide (EN/KR) for foreigners in Korea: Visa-specific subsidies & NHIS cuts, "
+            "2026 official bilingual guide (English/Korean) for foreigners in Korea: Visa-specific subsidies & NHIS cuts, "
             "Gangwon Benefit Easy digital resident card (Inje & Gangwon resorts/cafes), permanent F-1-D Digital Nomad Visa "
-            "(1x GNI outside Seoul), and 50% engineer / 19% flat expat tax incentives."
+            "(1x GNI outside Seoul), and 50% engineer / 19% flat tax incentives."
         ),
         canonical_url=f"{config.site_url}/foreigners.html",
         root_prefix="",
         config=config,
         body_html=render_foreigner_hub_body(),
         total_issues=total_issues,
+        is_english_page=True,
     )
     (output_dir / "foreigners.html").write_text(foreigners_html, encoding="utf-8")
 
