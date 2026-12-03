@@ -308,6 +308,18 @@ class PipelineUnitTests(unittest.TestCase):
             self.assertIn('data-region-filter="national"', index_html)
             self.assertIn('class="card-summary-trigger"', index_html)
             self.assertIn("전국 공통", index_html)
+            self.assertIn('href="foreigners.html"', index_html)
+
+            foreigners_html = (site_dir / "foreigners.html").read_text(encoding="utf-8")
+            self.assertIn("Gangwon Benefit Easy", foreigners_html)
+            self.assertIn("Inje", foreigners_html)
+            self.assertIn("F-1-D", foreigners_html)
+            self.assertIn("5,241만 원", foreigners_html)
+            self.assertIn("52.41M", foreigners_html)
+            self.assertIn('data-lang-btn="en"', foreigners_html)
+
+            sitemap_xml = (site_dir / "sitemap.xml").read_text(encoding="utf-8")
+            self.assertIn("/foreigners.html", sitemap_xml)
 
             integrity = validate_site_integrity(site_dir)
             self.assertTrue(integrity.passed, msg=f"Violations: {integrity.violations}")

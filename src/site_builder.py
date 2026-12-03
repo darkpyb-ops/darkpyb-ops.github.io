@@ -10,6 +10,7 @@ from email.utils import format_datetime
 from pathlib import Path
 
 from src.config import SITE_OUTPUT_DIR, AppConfig
+from src.foreigner_hub import render_foreigner_hub_body
 from src.harness import HARNESS_HISTORY_PATH
 from src.models import BriefingCard, DailyIssue
 
@@ -1177,6 +1178,80 @@ button {
   display: none !important;
 }
 
+/* Bilingual Foreigner & Gangwon Hub Styles */
+.expat-spotlight-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: -12px 0 24px;
+  padding: 15px 22px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: var(--shadow-sheet);
+  transition: border-color 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+}
+
+.expat-spotlight-bar:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.expat-spotlight-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.expat-pill {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.expat-spotlight-title {
+  font-size: 0.92rem;
+  font-weight: 740;
+  color: var(--ink);
+}
+
+.expat-spotlight-cta {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+[data-hub-root="en"] [data-lang="kr"] {
+  display: none !important;
+}
+
+[data-hub-root="kr"] [data-lang="en"] {
+  display: none !important;
+}
+
+[data-hub-root="both"] h2[data-lang="kr"],
+[data-hub-root="both"] p[data-lang="kr"],
+[data-hub-root="both"] ul[data-lang="kr"] {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+[data-hub-root="both"] .source-btn [data-lang="kr"] {
+  display: none;
+}
+
 @media (max-width: 820px) {
   .hero-grid {
     grid-template-columns: 1fr;
@@ -1598,6 +1673,35 @@ APP_JS = """\
     searchInput.addEventListener('input', function () { applyFilter(false); });
   }
 
+  // 10. Bilingual Expat & Gangwon Hub Controls (EN / KR / BOTH + Topic Chips)
+  const hubRoot = document.querySelector('[data-hub-root]');
+  if (hubRoot) {
+    const langBtns = document.querySelectorAll('[data-lang-btn]');
+    const hubChips = document.querySelectorAll('[data-hub-chip]');
+    const hubCards = document.querySelectorAll('[data-hub-card]');
+
+    langBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        langBtns.forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        hubRoot.setAttribute('data-hub-root', btn.getAttribute('data-lang-btn') || 'both');
+      });
+    });
+
+    hubChips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        hubChips.forEach(function (c) { c.classList.remove('active'); });
+        chip.classList.add('active');
+        const targetTopic = chip.getAttribute('data-hub-chip') || 'ALL';
+        hubCards.forEach(function (card) {
+          const topic = card.getAttribute('data-hub-topic') || '';
+          card.classList.toggle('hidden', targetTopic !== 'ALL' && topic !== targetTopic);
+        });
+        syncToggleAllLabel();
+      });
+    });
+  }
+
   applyFilter(false);
 })();
 """
@@ -1769,6 +1873,7 @@ def _render_layout(
       </a>
       <div class="header-actions">
         <span class="hud-readout" id="scroll-pct-readout" aria-hidden="true">INDEX 00%</span>
+        <a class="pill-action" href="{root_prefix}foreigners.html">EN &middot; EXPAT</a>
         <a class="pill-action" href="{root_prefix}index.html#archive-section">ARCHIVE</a>
         <button class="pill-action" id="theme-toggle" type="button">DARK</button>
       </div>
@@ -1830,7 +1935,10 @@ def _build_rss_xml(issues: list[DailyIssue], config: AppConfig) -> str:
 
 
 def _build_sitemap_xml(issues: list[DailyIssue], config: AppConfig) -> str:
-    urls = [f"  <url><loc>{html.escape(config.site_url)}/</loc></url>"]
+    urls = [
+        f"  <url><loc>{html.escape(config.site_url)}/</loc></url>",
+        f"  <url><loc>{html.escape(config.site_url)}/foreigners.html</loc></url>",
+    ]
     for issue in issues:
         post_url = f"{config.site_url}/posts/{issue.date}.html"
         urls.append(
@@ -2010,6 +2118,14 @@ def build_static_site(
           </div>
         </section>
 
+        <a class="expat-spotlight-bar" href="foreigners.html">
+          <div class="expat-spotlight-left">
+            <span class="expat-pill">EN / KR GUIDE</span>
+            <span class="expat-spotlight-title">Foreigners in Korea: Visa Subsidies, Gangwon &amp; Inje Pass, F-1-D Nomad Visa &amp; 50%/19% Tax Cuts</span>
+          </div>
+          <span class="expat-spotlight-cta">OPEN DOSSIER &#8599;</span>
+        </a>
+
         <section class="command-console" id="briefing-console" aria-label="브리핑 검색·지역 및 분야 필터">
           <div class="filter-top-row">
             <div class="search-wrap">
@@ -2089,6 +2205,22 @@ def build_static_site(
         total_issues=total_issues,
     )
     (output_dir / "index.html").write_text(index_html, encoding="utf-8")
+
+    # 2-B. 외국인·강원(인제)·디지털노마드 상시 한·영(EN/KR) 허브 페이지 생성 (Google 영문 SEO 타겟)
+    foreigners_html = _render_layout(
+        page_title=f"Korea Foreigner Benefits, Tax Cuts & Gangwon-Inje Workation Guide (2026) | {config.site_title}",
+        meta_desc=(
+            "2026 official bilingual guide (EN/KR) for foreigners in Korea: Visa-specific subsidies & NHIS cuts, "
+            "Gangwon Benefit Easy digital resident card (Inje & Gangwon resorts/cafes), permanent F-1-D Digital Nomad Visa "
+            "(1x GNI outside Seoul), and 50% engineer / 19% flat expat tax incentives."
+        ),
+        canonical_url=f"{config.site_url}/foreigners.html",
+        root_prefix="",
+        config=config,
+        body_html=render_foreigner_hub_body(),
+        total_issues=total_issues,
+    )
+    (output_dir / "foreigners.html").write_text(foreigners_html, encoding="utf-8")
 
     # 3. RSS 2.0 & Sitemap & robots.txt & JSON API 생성
     (output_dir / "feed.xml").write_text(_build_rss_xml(issues, config), encoding="utf-8")

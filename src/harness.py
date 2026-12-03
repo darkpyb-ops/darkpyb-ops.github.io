@@ -203,6 +203,7 @@ def validate_site_integrity(site_dir: Path) -> SensorReport:
     violations: list[str] = []
     required_files = [
         "index.html",
+        "foreigners.html",
         "feed.xml",
         "sitemap.xml",
         "robots.txt",
