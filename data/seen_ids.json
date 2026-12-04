@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-04T06:39:29+09:00",
+  "updated_at": "2026-12-05T06:36:32+09:00",
   "seen_ids": [
     "demo-2026-11-28-yearend-preview",
     "demo-2026-11-28-dividend-separate-tax",
@@ -48,6 +48,12 @@
     "gov24-119200000055",
     "gov24-119200000076",
     "gov24-119200000113",
-    "gov24-134200005006"
+    "gov24-134200005006",
+    "seasonal-2026-edu-lifelong-learning-portals-voucher",
+    "gov24-142100000073",
+    "gov24-145000000048",
+    "rss-IdBBSMSTR_000000000008nttId131476",
+    "rss-IdBBSMSTR_000000000008nttId131436",
+    "gov24-154300000173"
   ]
 }

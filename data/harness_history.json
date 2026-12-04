@@ -127,5 +127,20 @@
       "LLM runtime exception fallback: HTTP Error 503: Service Unavailable [model=gemini-3-flash-preview] {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}"
     ],
     "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-12-05T06:36:32+09:00",
+    "target_date": "2026-12-05",
+    "mode": "gemini_self_healed",
+    "status": "healed",
+    "candidates_count": 18,
+    "published_cards_count": 6,
+    "resolved_model": "gemini-3.6-flash",
+    "llm_attempts": 6,
+    "prompt_tokens_saved_pct": 43.7,
+    "violations_caught": [
+      "Card #3: 존재하지 않는 source_item_id 'gov24-14500000048'입니다. 허용된 ID 목록 중 하나를 정확히 기입하세요: ['rss-IdBBSMSTR_000000000008nttId131476', 'rss-IdBBSMSTR_000000000008nttId131475', 'rss-IdBBSMSTR_000000000008nttId131436', 'rss-IdBBSMSTR_000000000008nttId131373', 'rss-IdBBSMSTR_000000000008nttId131369', 'gov24-134200000045', 'seasonal-2026-edu-lifelong-learning-portals-voucher', 'gov24-307000000194', 'gov24-307000000195', 'gov24-119200000012', 'gov24-119200000070', 'gov24-142100000073', 'gov24-145000000047', 'gov24-145000000090', 'gov24-119200000066', 'gov24-119200000168', 'gov24-145000000048', 'gov24-154300000173']"
+    ],
+    "site_integrity_passed": true
   }
 ]
