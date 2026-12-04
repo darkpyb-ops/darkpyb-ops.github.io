@@ -176,6 +176,7 @@ button {
   font-weight: 780;
   letter-spacing: -0.025em;
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .brand-edition-tag {
@@ -192,6 +193,7 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .hud-readout {
@@ -215,6 +217,7 @@ button {
   color: var(--ink);
   font-size: 0.79rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.2s var(--ease-out), color 0.2s var(--ease-out), background 0.2s var(--ease-out);
 }
@@ -236,6 +239,7 @@ button {
   background: var(--surface);
   font-size: 0.76rem;
   font-weight: 720;
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.2s var(--ease-out);
 }
@@ -1035,6 +1039,8 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
 }
 
 .section-divider h2 {
@@ -1751,16 +1757,23 @@ button {
   .console-row-label {
     padding-top: 0;
   }
+  .search-input {
+    font-size: 16px;
+  }
   .dossier-grid {
     grid-template-columns: 1fr;
   }
   .card-summary-trigger {
-    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-columns: 28px minmax(0, 1fr) 32px;
     gap: 10px;
-    padding: 16px 6px;
+    padding: 16px 14px;
+  }
+  .card-plus-btn {
+    width: 32px;
+    height: 32px;
   }
   .card-detail-body {
-    padding: 4px 8px 22px 12px;
+    padding: 4px 14px 22px 14px;
   }
   .region-segmented {
     width: 100%;
@@ -1773,6 +1786,57 @@ button {
   .archive-item {
     grid-template-columns: 1fr;
     gap: 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .container {
+    padding: 0 14px;
+  }
+  .nav-inner {
+    height: 54px;
+    gap: 8px;
+  }
+  .brand-wrap {
+    gap: 6px;
+  }
+  .brand-dot {
+    width: 7px;
+    height: 7px;
+  }
+  .brand-link {
+    font-size: 0.85rem;
+  }
+  .header-actions {
+    gap: 5px;
+  }
+  .pill-action {
+    padding: 5px 9px;
+    font-size: 0.72rem;
+  }
+  .lang-switch-pill {
+    padding: 2px;
+    font-size: 0.69rem;
+  }
+  .lang-opt {
+    padding: 2px 6px;
+  }
+  .hero-stage {
+    margin: 16px 0 26px;
+    border-radius: 22px;
+    padding: 22px 18px;
+  }
+  .feed-hint {
+    display: none;
+  }
+  .post-nav {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 430px) {
+  .brand-prefix {
+    display: none;
   }
 }
 """
@@ -2550,6 +2614,13 @@ def _render_layout(
     js_ver = hashlib.sha256(APP_JS.encode("utf-8")).hexdigest()[:8]
     html_lang = "en" if is_english_page else "ko"
     toolkit_active_cls = " is-active" if active_nav == "toolkit" else ""
+    if config.site_title.startswith("데일리 "):
+        brand_title_html = (
+            '<span class="brand-prefix">데일리 </span>'
+            + html.escape(config.site_title[4:])
+        )
+    else:
+        brand_title_html = html.escape(config.site_title)
     if is_english_page:
         lang_toggle_html = (
             f'<a class="lang-switch-pill" href="{root_prefix}index.html" aria-label="한국어 메인 페이지로 전환">'
@@ -2596,7 +2667,7 @@ def _render_layout(
     <div class="container nav-inner">
       <a class="brand-wrap" href="{root_prefix}index.html">
         <span class="brand-dot"></span>
-        <span class="brand-link">{html.escape(config.site_title)}</span>
+        <span class="brand-link">{brand_title_html}</span>
         <span class="brand-edition-tag">MORNING DISPATCH</span>
       </a>
       <div class="header-actions">
