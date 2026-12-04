@@ -213,6 +213,8 @@ def validate_site_integrity(site_dir: Path) -> SensorReport:
         ".nojekyll",
         "assets/style.css",
         "assets/app.js",
+        "assets/horses-logo.png",
+        "assets/horses-mascot.png",
     ]
 
     for rel in required_files:

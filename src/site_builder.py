@@ -5,11 +5,12 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import shutil
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from pathlib import Path
 
-from src.config import SITE_OUTPUT_DIR, AppConfig
+from src.config import DATA_DIR, SITE_OUTPUT_DIR, AppConfig
 from src.foreigner_hub import render_foreigner_hub_body
 from src.harness import HARNESS_HISTORY_PATH
 from src.models import BriefingCard, DailyIssue
@@ -1528,9 +1529,198 @@ button {
   display: none;
 }
 
+/* Curated Local Dining Sponsor Banner (Horses PIZZA & BURGER) */
+.sponsor-banner-wrap {
+  margin: 34px 0 36px;
+}
+
+.sponsor-eyebrow-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.sponsor-card {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 20px 16px 16px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: var(--shadow-sheet);
+  transition: border-color 0.22s var(--ease-out), transform 0.22s var(--ease-out);
+}
+
+.sponsor-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.horses-art-tile {
+  position: relative;
+  width: 224px;
+  height: 124px;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 18px 14px;
+  background:
+    radial-gradient(circle at 26% 30%, rgba(255, 214, 138, 0.28), transparent 58%),
+    linear-gradient(148deg, #24192e 0%, #592b47 44%, #c85544 82%, #ea9459 100%);
+  border: 1px solid rgba(15, 15, 14, 0.14);
+}
+
+.horses-art-tile::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  background: repeating-linear-gradient(90deg, #b83314 0 11px, #fbf2e3 11px 22px);
+}
+
+.horses-logo-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  z-index: 1;
+}
+
+.horses-logo-img {
+  width: 126px;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4));
+}
+
+.horses-neon-sub {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #ffc2e2;
+  text-shadow: 0 0 9px rgba(255, 66, 162, 0.85);
+  white-space: nowrap;
+}
+
+.horses-mascot-img {
+  height: 104px;
+  width: auto;
+  display: block;
+  z-index: 1;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.42));
+  transition: transform 0.28s var(--ease-spring);
+}
+
+.sponsor-card:hover .horses-mascot-img {
+  transform: translateY(-4px) rotate(-3deg) scale(1.04);
+}
+
+.sponsor-body {
+  min-width: 0;
+}
+
+.sponsor-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+}
+
+.sponsor-hot-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 740;
+}
+
+.sponsor-sub-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.sponsor-meta-note {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.sponsor-headline {
+  margin: 0 0 5px;
+  font-size: 1.06rem;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--ink);
+  word-break: keep-all;
+}
+
+.sponsor-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.52;
+  color: var(--ink-secondary);
+  word-break: keep-all;
+}
+
+.sponsor-cta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.81rem;
+  font-weight: 740;
+  white-space: nowrap;
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+
+.sponsor-naver-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #03c75a;
+}
+
+.sponsor-card:hover .sponsor-cta-pill {
+  background: var(--accent);
+  color: #ffffff;
+}
+
 @media (max-width: 980px) {
   .refund-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sponsor-card {
+    grid-template-columns: 204px minmax(0, 1fr);
+  }
+  .sponsor-cta-pill {
+    grid-column: 1 / -1;
+    justify-content: center;
   }
 }
 
@@ -1538,8 +1728,15 @@ button {
   .hero-grid,
   .hub-duo-grid,
   .refund-grid,
-  .refund-grid-duo {
+  .refund-grid-duo,
+  .sponsor-card {
     grid-template-columns: 1fr;
+  }
+  .horses-art-tile {
+    width: 100%;
+    height: 128px;
+    justify-content: center;
+    gap: 22px;
   }
   .brand-edition-tag,
   .hud-readout,
@@ -2277,6 +2474,42 @@ def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = Non
     """
 
 
+def _render_sponsor_banner(root_prefix: str = "") -> str:
+    """강화도 맛집 Horses PIZZA & BURGER 매거진형 로컬 다이닝 배너."""
+    return f"""
+    <section class="sponsor-banner-wrap" aria-label="추천 로컬 다이닝 안내" data-reveal>
+      <div class="sponsor-eyebrow-row">
+        <span>CURATED LOCAL DINING &middot; AD</span>
+        <span>GANGHWA-DO &middot; AMERICAN DINER</span>
+      </div>
+      <a class="sponsor-card" href="https://naver.me/5nh6qTFM" target="_blank" rel="noopener noreferrer sponsored">
+        <div class="horses-art-tile" aria-hidden="true">
+          <div class="horses-logo-stack">
+            <img class="horses-logo-img" src="{root_prefix}assets/horses-logo.png" alt="Horses 로고" width="126" height="55" loading="lazy" />
+            <span class="horses-neon-sub">BURGER &middot; PIZZA &middot; COFFEE</span>
+          </div>
+          <img class="horses-mascot-img" src="{root_prefix}assets/horses-mascot.png" alt="Horses 마스코트" width="49" height="104" loading="lazy" />
+        </div>
+        <div class="sponsor-body">
+          <div class="sponsor-badges">
+            <span class="sponsor-hot-pill">강화도 노을 맛집</span>
+            <span class="sponsor-sub-pill">AMERICAN DINER</span>
+            <span class="sponsor-meta-note">넓은 전용 주차 &middot; 연중무휴</span>
+          </div>
+          <h3 class="sponsor-headline">Horses PIZZA &amp; BURGER — 강화도 아메리칸 수제버거 &amp; 피자</h3>
+          <p class="sponsor-desc">
+            강화 속노랑 고구마 피자 &middot; 리얼 크리스피 치킨 &amp; 통새우 수제버거 &middot; 크리스피 치킨 &amp; 커피 (인천 강화군 불은면 중앙로 540)
+          </p>
+        </div>
+        <span class="sponsor-cta-pill">
+          <span class="sponsor-naver-dot" aria-hidden="true"></span>
+          <span>네이버 지도 · 메뉴 보기 &#8599;</span>
+        </span>
+      </a>
+    </section>
+    """
+
+
 def _render_closing_band(config: AppConfig, total_issues: int) -> str:
     year = datetime.now(KST).year
     return f"""
@@ -2463,6 +2696,11 @@ def build_static_site(
     (output_dir / ".nojekyll").write_text("", encoding="utf-8")
     (assets_dir / "style.css").write_text(STYLE_CSS, encoding="utf-8")
     (assets_dir / "app.js").write_text(APP_JS, encoding="utf-8")
+    static_media_dir = DATA_DIR / "assets"
+    if static_media_dir.is_dir():
+        for src_file in static_media_dir.iterdir():
+            if src_file.is_file():
+                shutil.copy2(src_file, assets_dir / src_file.name)
 
     total_issues = len(issues)
     today_kst = datetime.now(KST).date()
@@ -2539,6 +2777,8 @@ def build_static_site(
           본 브리핑은 공공데이터포털 및 관계 부처 공식 발표 원문을 기반으로 교차 검증되었습니다.
           개인별 소득·재산·연령·체류자격에 따른 최종 요건은 각 항목의 공식 원문 링크에서 확인하시기 바랍니다.
         </div>
+
+        {_render_sponsor_banner("../")}
 
         <nav class="post-nav" data-reveal>
           {prev_link}
@@ -2690,6 +2930,8 @@ def build_static_site(
           선택하신 검색어·상황·지역·분야에 해당하는 브리핑이 없습니다. 다른 필터를 선택해 보세요.
         </div>
 
+        {_render_sponsor_banner("")}
+
         <div class="section-divider" id="archive-section" data-reveal>
           <h2>아카이브 레저</h2>
           <span class="count-readout">{total_issues:02d} VOLUMES</span>
@@ -2722,7 +2964,7 @@ def build_static_site(
         canonical_url=f"{config.site_url}/toolkit.html",
         root_prefix="",
         config=config,
-        body_html=render_toolkit_hub_body(today_kst),
+        body_html=render_toolkit_hub_body(today_kst) + _render_sponsor_banner(""),
         total_issues=total_issues,
         active_nav="toolkit",
     )

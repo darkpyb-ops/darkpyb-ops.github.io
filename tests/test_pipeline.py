@@ -547,6 +547,9 @@ class PipelineUnitTests(unittest.TestCase):
             self.assertIn('data-persona-chip="youth"', index_html)
             self.assertIn('data-persona-chip="senior"', index_html)
             self.assertIn('data-personas="', index_html)
+            self.assertIn("https://naver.me/5nh6qTFM", index_html)
+            self.assertIn("assets/horses-logo.png", index_html)
+            self.assertIn("assets/horses-mascot.png", index_html)
 
             toolkit_html = (out / "toolkit.html").read_text(encoding="utf-8")
             self.assertIn("https://sleepmoney.kinfa.or.kr", toolkit_html)
