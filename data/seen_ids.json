@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T06:36:32+09:00",
+  "updated_at": "2026-12-06T10:54:28+09:00",
   "seen_ids": [
     "demo-2026-11-28-yearend-preview",
     "demo-2026-11-28-dividend-separate-tax",
@@ -54,6 +54,12 @@
     "gov24-145000000048",
     "rss-IdBBSMSTR_000000000008nttId131476",
     "rss-IdBBSMSTR_000000000008nttId131436",
-    "gov24-154300000173"
+    "gov24-154300000173",
+    "seasonal-2026-dec-voucher-expiration-and-irp",
+    "gov24-134200000045",
+    "rss-IdBBSMSTR_000000000008nttId131332",
+    "gov24-119200000012",
+    "gov24-154300000369",
+    "gov24-145000000047"
   ]
 }
