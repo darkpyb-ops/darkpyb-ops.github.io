@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T10:54:28+09:00",
+  "updated_at": "2026-12-07T06:53:00+09:00",
   "seen_ids": [
     "demo-2026-11-28-yearend-preview",
     "demo-2026-11-28-dividend-separate-tax",
@@ -60,6 +60,12 @@
     "rss-IdBBSMSTR_000000000008nttId131332",
     "gov24-119200000012",
     "gov24-154300000369",
-    "gov24-145000000047"
+    "gov24-145000000047",
+    "seasonal-2026-unclaimed-tax-and-cardpoint-refund",
+    "seasonal-2026-biz-yellow-umbrella-deduction",
+    "gov24-119200000066",
+    "gov24-134200000008",
+    "gov24-134200005047",
+    "gov24-145000000090"
   ]
 }
