@@ -170,5 +170,18 @@
       "Card #6: 존재하지 않는 source_item_id 'gov24-14500000090'입니다. 허용된 ID 목록 중 하나를 정확히 기입하세요: ['rss-IdBBSMSTR_000000000008nttId131475', 'rss-IdBBSMSTR_000000000008nttId131373', 'rss-IdBBSMSTR_000000000008nttId131369', 'gov24-119200000001', 'gov24-119200000008', 'gov24-307000000194', 'gov24-307000000195', 'gov24-119200000070', 'seasonal-2026-biz-yellow-umbrella-deduction', 'seasonal-2026-unclaimed-tax-and-cardpoint-refund', 'gov24-145000000090', 'gov24-119200000066', 'gov24-134200000008', 'gov24-119200000168', 'gov24-154300005029', 'gov24-134200005047', 'gov24-119200000128', 'gov24-119200000129']"
     ],
     "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-12-08T06:41:24+09:00",
+    "target_date": "2026-12-08",
+    "mode": "gemini_verified",
+    "status": "healthy",
+    "candidates_count": 18,
+    "published_cards_count": 6,
+    "resolved_model": "gemini-3.6-flash",
+    "llm_attempts": 5,
+    "prompt_tokens_saved_pct": 44.7,
+    "violations_caught": [],
+    "site_integrity_passed": true
   }
 ]

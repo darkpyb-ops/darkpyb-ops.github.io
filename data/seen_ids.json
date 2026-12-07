@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T06:53:00+09:00",
+  "updated_at": "2026-12-08T06:41:24+09:00",
   "seen_ids": [
     "demo-2026-11-28-yearend-preview",
     "demo-2026-11-28-dividend-separate-tax",
@@ -66,6 +66,12 @@
     "gov24-119200000066",
     "gov24-134200000008",
     "gov24-134200005047",
-    "gov24-145000000090"
+    "gov24-145000000090",
+    "rss-IdBBSMSTR_000000000008nttId131535",
+    "seasonal-2026-foreigner-year-end-tax-flat-rate",
+    "gov24-138300000058",
+    "gov24-119200000070",
+    "gov24-154300005029",
+    "rss-IdBBSMSTR_000000000008nttId131373"
   ]
 }
