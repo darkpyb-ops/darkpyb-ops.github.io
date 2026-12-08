@@ -159,6 +159,105 @@ FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
         source_label="National Tax Service (English Guide)",
         source_url="https://www.nts.go.kr/english/main.do",
     ),
+    BilingualGuideSection(
+        code="05",
+        tag_filter="travel",
+        scope_badge_en="SEOUL · HOTSPOTS & HERITAGE",
+        scope_badge_kr="서울 · 대표 관광지 & 핫플레이스",
+        is_local_gangwon=False,
+        title_en="Seoul Must-Visit Route: Gyeongbokgung Hanbok Free Entry, Bukchon & Seongsu-dong",
+        title_kr="서울 필수 여행 코스: 경복궁 한복 무료입장 · 북촌 한옥마을 · 성수동 핫플레이스",
+        summary_en=(
+            "Pair Seoul's 600-year royal heritage with its trendiest local neighborhood: wear a Hanbok for 100% free palace "
+            "admission, stroll Bukchon Hanok Village, and hop across the river to Seongsu-dong ('Brooklyn of Seoul') for cafes and pop-ups."
+        ),
+        summary_kr=(
+            "서울의 고궁 유산과 최신 로컬 문화를 하루~반나절 코스로 즐기는 실전 가이드입니다. 한복 착용 시 4대 궁궐 무료입장 혜택부터 "
+            "북촌 한옥마을 도보 연계, '서울의 브루클린' 성수동 팝업·카페거리와 전통시장(광장·망원시장) 먹거리 팁까지 정리했습니다."
+        ),
+        bullets_en=(
+            "Free Palace Admission in Hanbok: Wearing a complete traditional or fusion Hanbok set (top jeogori + bottom chima/baji) grants 100% free entry to Gyeongbokgung, Changdeokgung, Changgyeonggung, and Deoksugung Palaces (Note: Gyeongbokgung is closed on Tuesdays).",
+            "Bukchon Hanok Village Etiquette: Located a 10–15 minute walk east of Gyeongbokgung. Because locals live here, keep voices low and follow designated visiting hours before heading to nearby Samcheong-dong cafes.",
+            "Seongsu-dong & Traditional Markets: Ride Subway Line 2 to Seongsu Station for flagship concept stores, industrial-brick cafes, and weekend pop-ups; visit Gwangjang Market (bindaetteok) or Mangwon Market for authentic Korean street food.",
+        ),
+        bullets_kr=(
+            "경복궁 등 4대 궁궐 한복 무료입장: 상의(저고리)와 하의(치마·바지)를 갖춘 한복 착용 시 경복궁·창덕궁·창경궁·덕수궁 입장료가 전액 무료입니다(단, 경복궁은 매주 화요일 휴궁).",
+            "북촌 한옥마을 연계 도보 코스: 경복궁 동쪽 출구에서 도보 10~15분 거리입니다. 실제 주민 거주 구역이므로 정숙 에티켓과 지정 관람 시간을 지키며 삼청동 카페거리와 함께 둘러보세요.",
+            "성수동 & 전통시장 미식: 지하철 2호선 성수역 일대 플래그십·팝업스토어와 서울숲 산책을 즐기고, 광장시장(빈대떡·육회)이나 망원시장에서 합리적인 가격의 로컬 길거리 음식을 경험해 보세요.",
+        ),
+        eligibility_en="All international travelers, expats, and domestic visitors exploring Seoul.",
+        eligibility_kr="서울을 방문하는 외국인 여행자, 국내 체류 외국인 및 내국인 나들이객 누구나",
+        action_en="Check seasonal night-opening schedules & English palace tour times on VisitKorea (english.visitkorea.or.kr) before your Tuesday-free itinerary.",
+        action_kr="방문 전 한국관광공사 영문 포털(english.visitkorea.or.kr) 또는 경복궁 관리소에서 계절별 야간관람·영어 해설 시간을 확인하시기 바랍니다.",
+        source_label="VisitKorea Official Travel Portal",
+        source_url="https://english.visitkorea.or.kr",
+    ),
+    BilingualGuideSection(
+        code="06",
+        tag_filter="travel",
+        scope_badge_en="GANGWON · INJE & GANGHWA-DO",
+        scope_badge_kr="강원 인제 · 서울 근교 강화도",
+        is_local_gangwon=True,
+        title_en="Nature & Sunset Escapes: Inje Birch Forest (Gangwon) & Ganghwa-do Day Trip",
+        title_kr="한국의 사계절 자연·노을 핫스팟: 강원 인제 자작나무숲 & 서울 근교 강화도 드라이브",
+        summary_en=(
+            "Go beyond Seoul for two unforgettable local escapes: snowy-white birch groves and emerald valleys in Inje, Gangwon-do "
+            "(unlocking Gangwon Benefit Easy discounts), or a 1-hour sunset trip west to Ganghwa-do Island for temples, luge, and American diner food."
+        ),
+        summary_kr=(
+            "서울 밖 진짜 한국을 만나고 싶다면 동쪽 강원 인제와 서쪽 강화도가 최고의 선택입니다. 강원생활도민증 할인이 가능한 인제 자작나무숲·내린천부터, "
+            "서울에서 1시간 거리의 서해 노을 명소 강화도(전등사·루지·로컬 다이너)까지 한눈에 안내합니다."
+        ),
+        bullets_en=(
+            "Inje, Gangwon-do (Wondae-ri Birch Forest & Naerincheon): Walk through 700,000+ silver birch trees in every season, visit serene Baekdamsa Temple in Seoraksan, and pair with Sokcho/Gangneung East Sea beaches. Use your mobile Gangwon Resident Card (easy.gwd.go.kr) for local dining & stay perks.",
+            "Ganghwa-do Island (1 Hour West of Seoul): Easy day trip from Hongdae/Seoul featuring Jeondeungsa Temple (Korea's oldest Buddhist temple), Ganghwa Seaside Resort Luge, Seokmodo Mineral Hot Springs, and golden West Sea sunsets.",
+            "Editor's Sunset Dining Tip in Ganghwa-do: Stop by American-style diner 'Horses PIZZA & BURGER' (540 Jungang-ro, Bureun-myeon) for Ganghwa sweet-potato pizza, crispy chicken burgers, and sunset photo views.",
+        ),
+        bullets_kr=(
+            "강원도 인제 (원대리 자작나무숲·백담사·내린천): 사계절 이국적인 순백의 자작나무 군락지 트레킹과 설악산 백담사, 속초·강릉 동해안 해변을 묶어 여행할 수 있습니다. 출발 전 '강원혜택이지' 모바일 도민증을 발급받으면 현지 제휴 할인도 챙길 수 있습니다.",
+            "인천 강화도 (서울에서 차로 1시간): 천년 고찰 전등사, 강화 씨사이드 리조트 루지, 석모도 미네랄 온천과 붉은 서해 노을을 당일치기로 즐길 수 있는 서부권 대표 힐링 여행지입니다.",
+            "강화도 드라이브 맛집 팁: 불은면 중앙로 노을 뷰 포인트에 자리한 아메리칸 다이너 'Horses PIZZA & BURGER'에서 강화 속노랑 고구마 피자와 수제버거를 즐기며 여행을 마무리해 보세요.",
+        ),
+        eligibility_en="Foreign residents, digital nomads, and short-term visitors planning weekend or regional trips outside Seoul.",
+        eligibility_kr="주말 근교 나들이 또는 지방 워케이션·장기 여행을 계획 중인 내·외국인 여행객",
+        action_en="Issue your free Gangwon Resident Card at easy.gwd.go.kr before heading east, or view Horses Ganghwa-do on Naver Map (naver.me/5nh6qTFM).",
+        action_kr="강원권 이동 전 강원혜택이지(easy.gwd.go.kr)에서 모바일 도민증을 미리 발급받고, 강화도 일정 시 네이버 지도(naver.me/5nh6qTFM)로 영업시간·위치를 확인하세요.",
+        source_label="VisitKorea & Gangwon Tourism",
+        source_url="https://english.visitkorea.or.kr",
+    ),
+    BilingualGuideSection(
+        code="07",
+        tag_filter="travel",
+        scope_badge_en="TRANSIT PASS · TRAVEL APPS",
+        scope_badge_kr="교통패스 · 외국인 필수 앱",
+        is_local_gangwon=False,
+        title_en="Seoul Climate Card Tourist Pass (1–7 Days) & Essential Apps for Moving Around Korea",
+        title_kr="서울 기후동행카드 단기권 (1~7일) & 한국 여행 필수 앱(네이버 지도·파파고·캐치테이블) 총정리",
+        summary_en=(
+            "Skip single-ticket lines with Seoul's unlimited Climate Card short-term tourist pass (KRW 5,000–20,000) and install the "
+            "three local apps every foreigner needs because Google Maps walking/transit routing is restricted in South Korea."
+        ),
+        summary_kr=(
+            "외국인 여행자가 한국에 도착하자마자 가장 먼저 챙겨야 할 교통 패스와 필수 앱 3종 안내입니다. 서울 시내 지하철·버스를 무제한 타는 "
+            "기후동행카드 단기권 요금표와 한국에서 구글맵 대신 꼭 써야 하는 로컬 앱 활용법을 정리했습니다."
+        ),
+        bullets_en=(
+            "Seoul Climate Card Tourist Pass (Official Fares): 1-Day KRW 5,000 / 2-Day KRW 8,000 / 3-Day KRW 10,000 / 5-Day KRW 15,000 / 7-Day KRW 20,000 (plus a one-time KRW 3,000 blank card purchase). Valid by calendar day until last train; works for alighting at Incheon Airport (T1/T2), but NOT for boarding out of Incheon Airport.",
+            "3 Essential Apps to Install Before Landing: (1) Naver Map or KakaoMap (accurate English subway/bus exits & walking directions), (2) Papago (AI menu photo translation & voice), (3) CatchTable Global (reserve trendy Seongsu/Gangnam restaurants without a Korean phone number).",
+            "Cashless & Transit Backup: Keep a T-money or WOWPASS card loaded for KTX trains, AREX Express from Incheon Airport, and regional buses outside Seoul (Gangwon / Ganghwa-do).",
+        ),
+        bullets_kr=(
+            "기후동행카드 단기권 공식 요금(2026): 1일권 5,000원 · 2일권 8,000원 · 3일권 10,000원 · 5일권 15,000원 · 7일권 20,000원(최초 실물카드 3,000원 별도). 충전일 기준 달력 일수로 막차까지 무제한 탑승되며, 인천공항 하차는 가능하지만 인천공항역에서 탑승 시에는 사용할 수 없습니다.",
+            "입국 전 필수 앱 3가지: ① 네이버 지도 또는 카카오맵(구글맵 도보·대중교통 제약 대체), ② 파파고(식당 메뉴판 카메라 실시간 번역), ③ 캐치테이블 글로벌(한국 번호 없이 성수·강남 인기 식당 원격 웨이팅·예약).",
+            "서울 외 지역 이동 팁: 인천공항철도 직통열차(AREX) 출발이나 강원도·강화도·부산 등 시외·광역 이동에는 티머니(T-money) 또는 와우패스(WOWPASS) 선불교통카드를 함께 충전해 두시면 편리합니다.",
+        ),
+        eligibility_en="Short-term tourists, exchange students, and newly arrived foreign residents in Seoul & Korea.",
+        eligibility_kr="한국 단기 여행객, 교환학생 및 입국 초기 외국인 체류자",
+        action_en="Buy a physical Climate Card at Seoul subway station convenience stores or tourist centers and charge it at station kiosks (English UI supported).",
+        action_kr="서울 지하철 역사 내 고객안전실·편의점(GS25·CU 등)에서 실물 카드를 구매한 뒤 역사 내 무인충전기(영문 지원)에서 단기권을 충전해 바로 이용하세요.",
+        source_label="Seoul Metropolitan Government · VisitSeoul",
+        source_url="https://english.visitseoul.net",
+    ),
 )
 
 
@@ -246,19 +345,20 @@ def render_foreigner_hub_body() -> str:
           </div>
           <div class="hero-grid">
             <div>
-              <p class="hero-kicker">Foreigners in Korea &middot; Gangwon &amp; Inje Special Edition</p>
-              <h1 class="issue-main-title">Korea Benefits, Tax Cuts &amp; Gangwon Workation Guide</h1>
+              <p class="hero-kicker">Foreigners in Korea &middot; Travel, Benefits &amp; Gangwon Edition</p>
+              <h1 class="issue-main-title">Korea Benefits, Tax Cuts &amp; Travel Hotspots Guide</h1>
               <p class="issue-opening-note">
-                Essential 2026 official guide for foreign residents &amp; digital nomads: Visa-specific government subsidies,
-                the new <strong>Gangwon Benefit Easy</strong> mobile resident pass (covering Inje &amp; all of Gangwon),
-                the permanent <strong>F-1-D Digital Nomad Visa</strong> (1x GNI outside Seoul), and <strong>50% / 19% Foreigner Tax Incentives</strong>.
+                Essential 2026 official guide for foreign residents, digital nomads &amp; travelers: Visa-specific subsidies,
+                the new <strong>Gangwon Benefit Easy</strong> mobile resident pass (Inje &amp; Gangwon),
+                the permanent <strong>F-1-D Digital Nomad Visa</strong>, <strong>50% / 19% Tax Cuts</strong>, plus
+                <strong>Seoul, Gangwon &amp; Ganghwa-do Travel Hotspots</strong> and the <strong>Climate Card Tourist Pass</strong>.
               </p>
             </div>
             <aside class="hero-spec-card">
               <p class="spec-label">KEY 2026 BENCHMARKS</p>
               <div class="spec-rows">
                 <div class="spec-row"><span class="spec-key">F-1-D Non-Seoul</span><span class="spec-val">1x GNI (~52.4M KRW)</span></div>
-                <div class="spec-row"><span class="spec-key">Gangwon Pass</span><span class="spec-val">ONLINE ARC ISSUE</span></div>
+                <div class="spec-row"><span class="spec-key">Climate Card</span><span class="spec-val">5,000~20,000 KRW</span></div>
                 <div class="spec-row"><span class="spec-key">Tax Incentives</span><span class="spec-val">50% OFF / 19% FLAT</span></div>
               </div>
               <button class="hero-cta-pill" id="hero-jump-btn" type="button">
@@ -282,7 +382,8 @@ def render_foreigner_hub_body() -> str:
           </div>
         </div>
         <div class="chip-row">
-          <button class="filter-chip active" type="button" data-hub-chip="ALL"><span class="chip-dot"></span>All 4 Guides</button>
+          <button class="filter-chip active" type="button" data-hub-chip="ALL"><span class="chip-dot"></span>All 7 Guides</button>
+          <button class="filter-chip" type="button" data-hub-chip="travel"><span class="chip-dot"></span>Korea Travel &amp; Hotspots (관광·핫플)</button>
           <button class="filter-chip" type="button" data-hub-chip="benefits"><span class="chip-dot"></span>01 · Visa Benefits &amp; NHIS</button>
           <button class="filter-chip" type="button" data-hub-chip="gangwon"><span class="chip-dot"></span>02 · Gangwon &amp; Inje Pass</button>
           <button class="filter-chip" type="button" data-hub-chip="nomad"><span class="chip-dot"></span>03 · Digital Nomad Visa (F-1-D)</button>
@@ -296,7 +397,7 @@ def render_foreigner_hub_body() -> str:
           <span class="feed-hint">Click any row header to collapse or expand</span>
         </div>
         <div class="feed-header-right">
-          <span class="count-readout">04 GUIDES</span>
+          <span class="count-readout">07 GUIDES</span>
           <button class="expand-all-btn" id="toggle-all-cards-btn" type="button">Collapse All −</button>
         </div>
       </div>

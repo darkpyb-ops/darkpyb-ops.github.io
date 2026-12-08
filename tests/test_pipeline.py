@@ -562,6 +562,58 @@ class PipelineUnitTests(unittest.TestCase):
             sitemap_xml = (out / "sitemap.xml").read_text(encoding="utf-8")
             self.assertIn("https://darkpyb-ops.github.io/toolkit.html", sitemap_xml)
 
+    def test_editor_insight_and_foreigner_travel_hotspots_render_and_validate(self) -> None:
+        target_dt = date(2026, 12, 8)
+        raw_items = collect_demo_items(target_dt)
+        hallucinated_insight_draft = {
+            "issue_title": "테스트 브리핑 제목",
+            "opening_note": "정중한 오프닝 인사 문장입니다.",
+            "cards": [
+                {
+                    "source_item_id": raw_items[0].item_id,
+                    "category": "세금·절세",
+                    "target_tags": ["직장인"],
+                    "headline": "연말정산 미리보기 서비스 안내",
+                    "one_line_summary": "홈택스에서 미리 확인하실 수 있습니다.",
+                    "eligibility": "근로소득자",
+                    "key_points": ["연말정산 미리보기 제공"],
+                    "action_guide": "홈택스에서 확인하시기 바랍니다.",
+                    "editor_comment": "추가로 무조건 888만 원을 돌려받지!",
+                }
+            ],
+        }
+        report = validate_briefing_contract(hallucinated_insight_draft, raw_items)
+        self.assertFalse(report.passed)
+        joined = "\n".join(report.violations)
+        self.assertIn("888만 원", joined)
+        self.assertIn("editor_comment", joined)
+
+        issue = build_issue_fallback(raw_items, target_dt)
+        self.assertTrue(all(card.editor_comment for card in issue.cards))
+
+        cfg = AppConfig(
+            site_title="데일리 생활정책 브리핑",
+            site_subtitle="매일 아침 세금·지원금 큐레이션",
+            site_url="https://darkpyb-ops.github.io",
+            site_author="에디터",
+            data_go_kr_api_key="",
+            law_go_kr_oc="",
+            gemini_api_key="",
+            gemini_model="gemini-2.5-flash",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            out = build_static_site([issue], cfg, output_dir=Path(tmp))
+            index_html = (out / "index.html").read_text(encoding="utf-8")
+            self.assertIn("EDITOR'S INSIGHT", index_html)
+            self.assertIn("04 / 에디터 실전 해설", index_html)
+
+            foreigners_html = (out / "foreigners.html").read_text(encoding="utf-8")
+            self.assertIn('data-hub-chip="travel"', foreigners_html)
+            self.assertIn("Gyeongbokgung", foreigners_html)
+            self.assertIn("Seongsu-dong", foreigners_html)
+            self.assertIn("Ganghwa-do", foreigners_html)
+            self.assertIn("Climate Card", foreigners_html)
+
 
 if __name__ == "__main__":
     unittest.main()

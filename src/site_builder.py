@@ -14,6 +14,7 @@ from src.config import DATA_DIR, SITE_OUTPUT_DIR, AppConfig
 from src.foreigner_hub import render_foreigner_hub_body
 from src.harness import HARNESS_HISTORY_PATH
 from src.models import BriefingCard, DailyIssue
+from src.summarizer import _build_default_editor_comment
 from src.toolkit_hub import render_hub_duo_banners, render_toolkit_hub_body
 
 KST = timezone(timedelta(hours=9))
@@ -970,6 +971,51 @@ button {
   font-size: 0.89rem;
   color: var(--ink-secondary);
   line-height: 1.58;
+}
+
+.dossier-insight {
+  margin-top: 14px;
+  padding: 15px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-sunken);
+}
+
+.dossier-insight-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.dossier-insight-badge {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.dossier-insight-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.dossier-insight p {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 560;
+  color: var(--ink);
+  line-height: 1.62;
+  word-break: keep-all;
 }
 
 .card-footer {
@@ -2465,6 +2511,10 @@ def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = Non
         if issue_date
         else ""
     )
+    editor_insight = (
+        card.editor_comment.strip()
+        or _build_default_editor_comment(card.category, card.region, card.source_name)
+    )
     searchable_blob = " ".join(
         [
             card.region,
@@ -2476,6 +2526,7 @@ def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = Non
             card.one_line_summary,
             card.eligibility,
             " ".join(card.key_points),
+            editor_insight,
             card.source_name,
         ]
     )
@@ -2524,6 +2575,13 @@ def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = Non
                   <p>{html.escape(card.action_guide)}</p>
                 </div>
               </div>
+            </div>
+            <div class="dossier-insight">
+              <div class="dossier-insight-head">
+                <span class="dossier-insight-badge">EDITOR'S INSIGHT</span>
+                <span class="dossier-insight-label">04 / 에디터 실전 해설</span>
+              </div>
+              <p>{html.escape(editor_insight)}</p>
             </div>
             <div class="card-footer">
               <span class="source-agency">SOURCE &middot; {html.escape(card.source_name)}</span>

@@ -126,10 +126,10 @@ def render_hub_duo_banners(today_kst: date) -> str:
           <a class="hub-banner-card hub-banner-expat" href="foreigners.html">
             <div class="hub-banner-top">
               <span class="expat-pill expat-pill-ink">English Guide</span>
-              <span class="hub-banner-kicker">2026 KOREA &middot; GANGWON &amp; INJE</span>
+              <span class="hub-banner-kicker">2026 KOREA &middot; TRAVEL &amp; BENEFITS</span>
               <span class="expat-spotlight-cta">VIEW IN ENGLISH &#8599;</span>
             </div>
-            <div class="hub-banner-title">Foreigner Subsidies, Gangwon Resident Card (Inje Perks), F-1-D Nomad Visa &amp; 50%/19% Tax Cuts</div>
+            <div class="hub-banner-title">Korea Travel Hotspots (Seoul·Gangwon·Ganghwa), Visa Subsidies, F-1-D Nomad Visa &amp; Tax Cuts</div>
           </a>
         </div>
     """

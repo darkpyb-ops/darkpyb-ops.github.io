@@ -157,6 +157,10 @@ def validate_briefing_contract(
         elif INFORMAL_ENDING_PATTERN.search(one_liner):
             violations.append(f"{prefix}: one_line_summary에 반말 어미가 감지되었습니다.")
 
+        editor_comment = str(card.get("editor_comment", "")).strip()
+        if editor_comment and INFORMAL_ENDING_PATTERN.search(editor_comment):
+            violations.append(f"{prefix}: editor_comment에 반말 어미가 감지되었습니다.")
+
         points = card.get("key_points", [])
         if not isinstance(points, list) or len(points) == 0 or len(points) > 5:
             violations.append(f"{prefix}: key_points는 1~5개 사이의 배열이어야 합니다.")
@@ -184,6 +188,7 @@ def validate_briefing_contract(
                 str(card.get("eligibility", "")),
                 " ".join(str(p) for p in points) if isinstance(points, list) else "",
                 str(card.get("action_guide", "")),
+                editor_comment,
             ]
         )
         for match in CRITICAL_NUMBER_PATTERN.finditer(generated_text):

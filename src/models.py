@@ -141,6 +141,7 @@ class BriefingCard:
     source_name: str
     source_url: str
     region: str = "전국"  # "전국" 또는 "서울", "경기", "부산" 등 지역명
+    editor_comment: str = ""  # 에디터 자체 해설 (놓치기 쉬운 실전 포인트·활용 팁)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -164,6 +165,7 @@ class BriefingCard:
             source_name=source_name,
             source_url=str(data.get("source_url", "")),
             region=region,
+            editor_comment=str(data.get("editor_comment", "")).strip(),
         )
 
 

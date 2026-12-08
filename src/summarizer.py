@@ -81,6 +81,10 @@ ISSUE_RESPONSE_SCHEMA: dict[str, Any] = {
                         "type": "STRING",
                         "description": "신청 기간, 시행일, 확인 및 신청 방법 안내 (존댓말)",
                     },
+                    "editor_comment": {
+                        "type": "STRING",
+                        "description": "독자 입장에서 놓치기 쉬운 실전 포인트·유리한 활용법·주의사항을 에디터 시각으로 1~2문장 해설 (원문에 없는 숫자 추가 절대 금지, 정중한 존댓말)",
+                    },
                 },
                 "required": [
                     "source_item_id",
@@ -91,6 +95,7 @@ ISSUE_RESPONSE_SCHEMA: dict[str, Any] = {
                     "eligibility",
                     "key_points",
                     "action_guide",
+                    "editor_comment",
                 ],
             },
         },
@@ -341,6 +346,7 @@ def _enforce_exact_source_metadata(
                 source_name=source_name,
                 source_url=source_url,
                 region=region,
+                editor_comment=str(card_raw.get("editor_comment", "")).strip(),
             )
         )
 
@@ -383,7 +389,8 @@ def run_harnessed_summarizer(
         "외국에 진출·취업·수출·체류하려는 한국인/기업 정보('해외진출·체류' 카테고리)가 포함되어 있다면 "
         "특정 분야에 치우치지 않도록 고르게 배분하여 선정하세요.\n"
         "5. 각 후보의 scope('전국' vs 특정 지역명)를 확인해 전 국민이 혜택을 받을 수 있는 '전국' 공통 정책·강좌를 최우선 선정하세요. "
-        "특정 지자체 한정 항목은 혜택 규모가 크거나 파급력이 높을 때만 최대 1건 이내로 포함하세요."
+        "특정 지자체 한정 항목은 혜택 규모가 크거나 파급력이 높을 때만 최대 1건 이내로 포함하세요.\n"
+        "6. 각 카드의 editor_comment에는 단순 요약 반복이 아니라, 독자가 실제로 혜택을 챙길 때 도움이 되는 실전 체크포인트(서류·선착순 여부·중복 적용·주의사항 등)를 에디터 해설로 1~2문장 작성하세요. 단, 원문에 없는 숫자는 절대 넣지 마세요."
     )
 
     writer_prompt = (
@@ -571,6 +578,53 @@ def build_issue_with_gemini(
     return issue
 
 
+def _build_default_editor_comment(category: str, region: str, source_name: str) -> str:
+    """카테고리·지역에 맞는 실전 체크포인트를 존댓말로 생성합니다 (규칙 폴백·과거 호 호환용)."""
+    scope_prefix = (
+        "전국 거주자 공통 적용 제도이므로"
+        if region == "전국"
+        else f"{region} 지역 거주자·사업자 대상 사업이므로 전입·사업장 소재지 기준을 먼저 확인한 뒤"
+    )
+    tips_by_category = {
+        "세금·절세": (
+            f"{scope_prefix} 연말정산·종합소득세 신고 시 공제 누락이 없도록 영수증·납입 증명 자료를 미리 챙겨 두시는 편이 좋습니다. "
+            "별도 사설 대행 서비스 없이 공식 포털에서 직접 조회·신청하시면 수수료 부담이 없습니다."
+        ),
+        "지원금·혜택": (
+            f"{scope_prefix} 정부·지자체 바우처나 현금성 지원은 예산 소진 시 조기 마감되거나 기존 수혜 이력과 중복 제한이 걸릴 수 있습니다. "
+            f"{source_name} 공고문의 신청 기한과 구비서류를 확인한 후 서둘러 접수하시기 바랍니다."
+        ),
+        "소상공인·창업": (
+            f"{scope_prefix} 정책자금·보증·교육 지원은 사업자등록 상태와 매출 증빙 요건을 사전에 충족해야 유리합니다. "
+            "공고 초기 경쟁률이 높으므로 필요 서류를 미리 파일로 준비해 두시면 접수에 큰 도움이 됩니다."
+        ),
+        "무료강좌·교육": (
+            f"{scope_prefix} 수강료 무료·국비지원 과정이라도 수료 기준(출석률·진도율)을 채우지 못하면 향후 수강 제한이나 자비 부담이 생길 수 있습니다. "
+            "본인 일정에 맞는 기수와 온라인·오프라인 병행 여부를 먼저 확인하고 신청하시기 바랍니다."
+        ),
+        "국내거주 외국인": (
+            f"{scope_prefix} 체류자격(비자 종류)과 외국인등록증(ARC) 체류지 신고 상태에 따라 실제 수혜 여부가 달라질 수 있습니다. "
+            "신청 전 영문·다국어 상담 창구 또는 공식 포털에서 본인 비자 코드 적용 여부를 꼭 교차 확인하시기 바랍니다."
+        ),
+        "해외진출·체류": (
+            f"{scope_prefix} 해외 출국이나 현지 계약 체결 이후에는 사후 신청이 제한되는 제도가 많습니다. "
+            "반드시 출국·계약 전 사전 등록 여부와 해외소득·건강보험 정지 절차를 함께 점검하시기 바랍니다."
+        ),
+        "법규·제도": (
+            f"{scope_prefix} 시행일 이후에는 몰라서 놓친 경우에도 과태료나 기한 도과 불이익이 발생할 수 있습니다. "
+            "본인 또는 가족에게 해당되는 신고 의무와 면제 기준을 원문 공고에서 한 번 더 대조해 보시기 바랍니다."
+        ),
+        "금융·생활": (
+            f"{scope_prefix} 금리·수수료·보장 한도는 개인 신용도와 기존 가입 상품에 따라 다르게 적용될 수 있습니다. "
+            "공식 금융기관 안내를 통해 기존 계약과 유리·불리 조건을 비교해 보신 뒤 진행하시기 바랍니다."
+        ),
+    }
+    return tips_by_category.get(
+        category,
+        f"{scope_prefix} 공식 안내 페이지에서 세부 신청 조건과 마감 일정을 반드시 재확인하시기 바랍니다.",
+    )
+
+
 def build_issue_fallback(
     raw_items: list[RawPolicyItem],
     target_date: date,
@@ -647,6 +701,7 @@ def build_issue_fallback(
         one_liner = sentences[0] if sentences else item.title
         bullet_points = sentences[1:4] if len(sentences) > 1 else [one_liner]
 
+        region_label = infer_policy_region(item.source_name, item.title, item.target_raw)
         cards.append(
             BriefingCard(
                 source_item_id=item.item_id,
@@ -663,7 +718,8 @@ def build_issue_fallback(
                 ),
                 source_name=item.source_name,
                 source_url=item.url or "https://www.korea.kr",
-                region=infer_policy_region(item.source_name, item.title, item.target_raw),
+                region=region_label,
+                editor_comment=_build_default_editor_comment(cat, region_label, item.source_name),
             )
         )
 
