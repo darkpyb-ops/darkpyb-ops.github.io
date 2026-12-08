@@ -613,6 +613,10 @@ class PipelineUnitTests(unittest.TestCase):
             self.assertIn("Seongsu-dong", foreigners_html)
             self.assertIn("Ganghwa-do", foreigners_html)
             self.assertIn("Climate Card", foreigners_html)
+            self.assertIn("assets/travel-seoul.jpg", foreigners_html)
+            self.assertIn("assets/travel-gangwon.jpg", foreigners_html)
+            self.assertIn("assets/travel-ganghwa.jpg", foreigners_html)
+            self.assertIn("assets/travel-transit.jpg", foreigners_html)
 
 
 if __name__ == "__main__":

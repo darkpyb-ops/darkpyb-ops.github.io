@@ -1581,6 +1581,50 @@ button {
   display: none;
 }
 
+.hub-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.hub-photo-grid.is-single {
+  grid-template-columns: 1fr;
+}
+
+.hub-photo-card {
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface-elevated);
+}
+
+.hub-photo-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.hub-photo-grid.is-single .hub-photo-card img {
+  max-height: 310px;
+}
+
+.hub-photo-caption {
+  padding: 9px 14px;
+  font-size: 0.78rem;
+  font-weight: 640;
+  color: var(--ink-secondary);
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 720px) {
+  .hub-photo-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Curated Local Dining Sponsor Banner (Horses PIZZA & BURGER) */
 .sponsor-banner-wrap {
   margin: 34px 0 36px;

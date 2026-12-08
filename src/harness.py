@@ -220,6 +220,10 @@ def validate_site_integrity(site_dir: Path) -> SensorReport:
         "assets/app.js",
         "assets/horses-logo.png",
         "assets/horses-mascot.png",
+        "assets/travel-seoul.jpg",
+        "assets/travel-gangwon.jpg",
+        "assets/travel-ganghwa.jpg",
+        "assets/travel-transit.jpg",
     ]
 
     for rel in required_files:

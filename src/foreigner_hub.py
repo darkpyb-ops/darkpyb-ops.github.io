@@ -25,6 +25,7 @@ class BilingualGuideSection:
     action_kr: str
     source_label: str
     source_url: str
+    photos: tuple[tuple[str, str, str], ...] = ()
 
 
 FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
@@ -191,6 +192,13 @@ FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
         action_kr="방문 전 한국관광공사 영문 포털(english.visitkorea.or.kr) 또는 경복궁 관리소에서 계절별 야간관람·영어 해설 시간을 확인하시기 바랍니다.",
         source_label="VisitKorea Official Travel Portal",
         source_url="https://english.visitkorea.or.kr",
+        photos=(
+            (
+                "assets/travel-seoul.jpg",
+                "Gyeongbokgung Palace & Bukchon Hanok Rooftops at Golden Hour, Seoul",
+                "경복궁 고궁 처마와 북촌 한옥마을의 황금빛 노을 풍경",
+            ),
+        ),
     ),
     BilingualGuideSection(
         code="06",
@@ -224,6 +232,18 @@ FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
         action_kr="강원권 이동 전 강원혜택이지(easy.gwd.go.kr)에서 모바일 도민증을 미리 발급받고, 강화도 일정 시 네이버 지도(naver.me/5nh6qTFM)로 영업시간·위치를 확인하세요.",
         source_label="VisitKorea & Gangwon Tourism",
         source_url="https://english.visitkorea.or.kr",
+        photos=(
+            (
+                "assets/travel-gangwon.jpg",
+                "Wondae-ri Silver Birch Forest Trail, Inje (Gangwon-do)",
+                "강원도 인제 원대리 자작나무숲 산책로",
+            ),
+            (
+                "assets/travel-ganghwa.jpg",
+                "Ganghwa-do Sunset Glow & American Diner (Horses PIZZA & BURGER)",
+                "강화도 서해 노을 아래 아메리칸 다이너 Horses PIZZA & BURGER",
+            ),
+        ),
     ),
     BilingualGuideSection(
         code="07",
@@ -257,6 +277,13 @@ FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
         action_kr="서울 지하철 역사 내 고객안전실·편의점(GS25·CU 등)에서 실물 카드를 구매한 뒤 역사 내 무인충전기(영문 지원)에서 단기권을 충전해 바로 이용하세요.",
         source_label="Seoul Metropolitan Government · VisitSeoul",
         source_url="https://english.visitseoul.net",
+        photos=(
+            (
+                "assets/travel-transit.jpg",
+                "Seoul Twilight Skyline & Urban Transit Network",
+                "서울 도심 야경과 남산타워 · 대중교통 이동 동선",
+            ),
+        ),
     ),
 )
 
@@ -268,6 +295,23 @@ def render_foreigner_hub_body() -> str:
         badge_cls = "region-local" if sec.is_local_gangwon else "region-national"
         bullets_en_html = "".join(f"<li>{html.escape(b)}</li>" for b in sec.bullets_en)
         bullets_kr_html = "".join(f"<li>{html.escape(b)}</li>" for b in sec.bullets_kr)
+
+        photos_html = ""
+        if sec.photos:
+            grid_cls = "hub-photo-grid is-single" if len(sec.photos) == 1 else "hub-photo-grid"
+            figures = "".join(
+                f"""
+                  <figure class="hub-photo-card">
+                    <img src="{html.escape(src)}" alt="{html.escape(cap_en)}" loading="lazy" />
+                    <figcaption class="hub-photo-caption">
+                      <span data-lang="en">{html.escape(cap_en)}</span>
+                      <span data-lang="kr">{html.escape(cap_kr)}</span>
+                    </figcaption>
+                  </figure>
+                """
+                for src, cap_en, cap_kr in sec.photos
+            )
+            photos_html = f'<div class="{grid_cls}">{figures}</div>'
 
         cards_html_parts.append(
             f"""
@@ -299,6 +343,7 @@ def render_foreigner_hub_body() -> str:
                   <p class="dossier-summary-text" data-lang="en">{html.escape(sec.summary_en)}</p>
                   <p class="dossier-summary-text" data-lang="kr">{html.escape(sec.summary_kr)}</p>
                 </div>
+                {photos_html}
                 <div class="dossier-grid">
                   <div class="dossier-col">
                     <div class="dossier-title">01 / KEY PROVISIONS &amp; RULES</div>
