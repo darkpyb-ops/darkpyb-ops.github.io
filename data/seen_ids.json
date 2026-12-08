@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-08T06:41:24+09:00",
+  "updated_at": "2026-12-09T06:37:36+09:00",
   "seen_ids": [
     "demo-2026-11-28-yearend-preview",
     "demo-2026-11-28-dividend-separate-tax",
@@ -72,6 +72,12 @@
     "gov24-138300000058",
     "gov24-119200000070",
     "gov24-154300005029",
-    "rss-IdBBSMSTR_000000000008nttId131373"
+    "rss-IdBBSMSTR_000000000008nttId131373",
+    "seasonal-2026-foreigner-student-parttime-permit",
+    "seasonal-2026-global-kmove-overseas-job-grant",
+    "gov24-307000000194",
+    "gov24-119200000001",
+    "rss-IdBBSMSTR_000000000008nttId131537",
+    "gov24-119200000137"
   ]
 }
