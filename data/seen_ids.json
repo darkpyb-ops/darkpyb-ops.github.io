@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-10T06:38:18+09:00",
+  "updated_at": "2026-12-11T07:05:37+09:00",
   "seen_ids": [
     "demo-2026-11-28-yearend-preview",
     "demo-2026-11-28-dividend-separate-tax",
@@ -84,6 +84,12 @@
     "gov24-307000000195",
     "gov24-119200000139",
     "gov24-119200000130",
-    "rss-IdBBSMSTR_000000000008nttId131572"
+    "rss-IdBBSMSTR_000000000008nttId131572",
+    "rss-IdBBSMSTR_000000000008nttId131637",
+    "seasonal-2026-foreigner-engineer-50pct-and-19pct-flat-tax",
+    "seasonal-2026-foreigner-digital-nomad-f1d-permanent",
+    "gov24-307000000196",
+    "gov24-119200000129",
+    "gov24-119200000135"
   ]
 }
