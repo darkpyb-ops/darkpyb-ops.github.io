@@ -14,6 +14,11 @@ from pathlib import Path
 from src.config import DATA_DIR, SITE_OUTPUT_DIR, AppConfig
 from src.foreigner_hub import render_foreigner_hub_body
 from src.harness import HARNESS_HISTORY_PATH
+from src.legal_pages import (
+    render_about_page_body,
+    render_contact_page_body,
+    render_privacy_page_body,
+)
 from src.models import BriefingCard, DailyIssue
 from src.summarizer import _build_default_editor_comment
 from src.toolkit_hub import render_hub_duo_banners, render_toolkit_hub_body
@@ -2677,7 +2682,7 @@ def _render_sponsor_banner(root_prefix: str = "") -> str:
     """
 
 
-def _render_closing_band(config: AppConfig, total_issues: int) -> str:
+def _render_closing_band(config: AppConfig, total_issues: int, root_prefix: str = "") -> str:
     year = datetime.now(KST).year
     return f"""
     <footer class="closing-band" data-reveal>
@@ -2695,6 +2700,11 @@ def _render_closing_band(config: AppConfig, total_issues: int) -> str:
       </div>
       <div class="closing-colophon">
         <span>&copy; {year} {html.escape(config.site_title)}</span>
+        <nav aria-label="사이트 정보 및 약관" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+          <a href="{root_prefix}about.html" style="color:rgba(243,239,230,0.82);text-decoration:underline;text-underline-offset:3px;">소개 (About)</a>
+          <a href="{root_prefix}privacy.html" style="color:rgba(243,239,230,0.82);text-decoration:underline;text-underline-offset:3px;">개인정보처리방침 (Privacy)</a>
+          <a href="{root_prefix}contact.html" style="color:rgba(243,239,230,0.82);text-decoration:underline;text-underline-offset:3px;">문의하기 (Contact)</a>
+        </nav>
         <span>PUBLISHED DAILY AT 07:17 KST &middot; {total_issues:02d} EDITIONS ARCHIVED</span>
       </div>
     </footer>
@@ -2789,7 +2799,7 @@ def _render_layout(
 
   <main class="container">
     {body_html}
-    {_render_closing_band(config, total_issues)}
+    {_render_closing_band(config, total_issues, root_prefix=root_prefix)}
   </main>
 
   <script src="{root_prefix}assets/app.js?v={js_ver}"></script>
@@ -2843,6 +2853,9 @@ def _build_sitemap_xml(issues: list[DailyIssue], config: AppConfig) -> str:
         f"  <url><loc>{html.escape(config.site_url)}/</loc></url>",
         f"  <url><loc>{html.escape(config.site_url)}/toolkit.html</loc></url>",
         f"  <url><loc>{html.escape(config.site_url)}/foreigners.html</loc></url>",
+        f"  <url><loc>{html.escape(config.site_url)}/about.html</loc></url>",
+        f"  <url><loc>{html.escape(config.site_url)}/privacy.html</loc></url>",
+        f"  <url><loc>{html.escape(config.site_url)}/contact.html</loc></url>",
     ]
     for issue in issues:
         post_url = f"{config.site_url}/posts/{issue.date}.html"
@@ -3168,6 +3181,40 @@ def build_static_site(
         is_english_page=True,
     )
     (output_dir / "foreigners.html").write_text(foreigners_html, encoding="utf-8")
+
+    # 2-C. 애드센스 심사용 필수 페이지 3종 (소개 / 쿠키 고지 포함 개인정보처리방침 / 문의하기) 생성
+    about_html = _render_layout(
+        page_title=f"소개 (About) | {config.site_title}",
+        meta_desc=f"{config.site_title}의 운영 취지, 공식 출처 교차 검증 파이프라인 및 에디터 해설 원칙을 안내합니다.",
+        canonical_url=f"{config.site_url}/about.html",
+        root_prefix="",
+        config=config,
+        body_html=render_about_page_body(config, total_issues),
+        total_issues=total_issues,
+    )
+    (output_dir / "about.html").write_text(about_html, encoding="utf-8")
+
+    privacy_html = _render_layout(
+        page_title=f"개인정보처리방침 및 쿠키 고지 (Privacy Policy) | {config.site_title}",
+        meta_desc=f"{config.site_title}의 개인정보처리방침, Google Analytics 및 AdSense 제3자 광고 쿠키 사용 및 거부 안내.",
+        canonical_url=f"{config.site_url}/privacy.html",
+        root_prefix="",
+        config=config,
+        body_html=render_privacy_page_body(config),
+        total_issues=total_issues,
+    )
+    (output_dir / "privacy.html").write_text(privacy_html, encoding="utf-8")
+
+    contact_html = _render_layout(
+        page_title=f"문의하기 (Contact) | {config.site_title}",
+        meta_desc=f"{config.site_title} 정정 요청, 정책·여행 제보 및 로컬 파트너십 문의 안내.",
+        canonical_url=f"{config.site_url}/contact.html",
+        root_prefix="",
+        config=config,
+        body_html=render_contact_page_body(config),
+        total_issues=total_issues,
+    )
+    (output_dir / "contact.html").write_text(contact_html, encoding="utf-8")
 
     # 3. RSS 2.0 & Sitemap & robots.txt & JSON API 생성
     (output_dir / "feed.xml").write_text(_build_rss_xml(issues, config), encoding="utf-8")

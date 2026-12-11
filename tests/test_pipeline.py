@@ -639,6 +639,20 @@ class PipelineUnitTests(unittest.TestCase):
             self.assertEqual(cname_path.read_text(encoding="utf-8").strip(), "thedailybriefing.co.kr")
             sitemap_xml = (out / "sitemap.xml").read_text(encoding="utf-8")
             self.assertIn("https://thedailybriefing.co.kr/", sitemap_xml)
+            self.assertIn("https://thedailybriefing.co.kr/about.html", sitemap_xml)
+            self.assertIn("https://thedailybriefing.co.kr/privacy.html", sitemap_xml)
+            self.assertIn("https://thedailybriefing.co.kr/contact.html", sitemap_xml)
+
+            privacy_html = (out / "privacy.html").read_text(encoding="utf-8")
+            self.assertIn("GTM-PDP67D77", privacy_html)
+            self.assertIn("adssettings.google.com", privacy_html)
+            self.assertIn("aboutads.info", privacy_html)
+
+            about_html = (out / "about.html").read_text(encoding="utf-8")
+            self.assertIn("Editor&rsquo;s Insight", about_html)
+
+            contact_html = (out / "contact.html").read_text(encoding="utf-8")
+            self.assertIn("thedailybriefing.co.kr", contact_html)
 
 
 if __name__ == "__main__":

@@ -42,6 +42,7 @@ class AppConfig:
     gemini_api_key: str
     gemini_model: str
     max_items_per_issue: int = 6
+    contact_email: str = ""
 
     @classmethod
     def from_env(cls) -> AppConfig:
@@ -74,4 +75,5 @@ class AppConfig:
                 os.environ.get("GEMINI_MODEL", "gemini-flash-latest").strip()
                 or "gemini-flash-latest"
             ),
+            contact_email=os.environ.get("CONTACT_EMAIL", "").strip(),
         )
