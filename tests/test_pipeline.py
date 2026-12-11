@@ -622,6 +622,11 @@ class PipelineUnitTests(unittest.TestCase):
             self.assertIn("assets/travel-gangwon.jpg", foreigners_html)
             self.assertIn("assets/travel-ganghwa.jpg", foreigners_html)
             self.assertIn("assets/travel-transit.jpg", foreigners_html)
+            self.assertIn("assets/travel-hanriver-euljiro.jpg", foreigners_html)
+            self.assertIn("assets/travel-busan-coast.jpg", foreigners_html)
+            self.assertIn("assets/travel-klifestyle.jpg", foreigners_html)
+            self.assertIn("Olive Young", foreigners_html)
+            self.assertIn("Blueline Park", foreigners_html)
 
     def test_custom_domain_generates_cname_and_canonical_urls(self) -> None:
         target_dt = date(2026, 12, 11)

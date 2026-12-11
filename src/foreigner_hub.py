@@ -324,6 +324,126 @@ FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
         source_label="Ministry of Justice · K-ETA Official Portal",
         source_url="https://www.k-eta.go.kr",
     ),
+    BilingualGuideSection(
+        code="09",
+        tag_filter="travel",
+        audience="visitor",
+        scope_badge_en="SEOUL NIGHT & LOCAL · EULJIRO & HAN RIVER",
+        scope_badge_kr="서울 로컬 2탄 · 을지로(힙지로) · 용리단길 · 한강",
+        is_local_gangwon=False,
+        title_en="Seoul Local Hotspots Vol. 2: Yongnidan-gil Cafes, Hangang Chimaek Picnic & 'Hipjiro' Retro Alleys",
+        title_kr="서울 힙플 2탄: 용리단길 브런치 · 여의도/반포 한강 라면·치맥 피크닉 · 을지로(‘힙지로’) 레트로 골목",
+        summary_en=(
+            "Experience how young Seoulites actually spend a weekend afternoon and night: start with specialty coffee on Yongnidan-gil, "
+            "cook convenience-store ramyeon by the Han River at sunset, and end in Euljiro's hidden industrial-alley bars."
+        ),
+        summary_kr=(
+            "궁궐과 성수동을 둘러봤다면, 다음 코스는 요즘 서울 2030이 가장 많이 모이는 용리단길(신용산)~한강공원 노을 피크닉~을지로(‘힙지로’) 야간 골목 루트입니다."
+        ),
+        bullets_en=(
+            "Afternoon · Yongnidan-gil (Sinyongsan Station): Tree-lined neighborhood packed with design-forward bakeries, brunch spots, and indie boutiques right next to Amorepacific HQ.",
+            "Golden Hour · Yeouido or Banpo Hangang Park: Rent a picnic mat, buy instant Han River ramyeon cooked on outdoor induction machines, and order fried chicken & beer ('Chimaek') to the designated delivery zones.",
+            "Night · Euljiro 3-ga ('Hipjiro'): Daytime printing & hardware workshops transform after 6 PM into atmospheric retro pubs, nogari street tables, and speakeasy vinyl bars.",
+        ),
+        bullets_kr=(
+            "오후 · 용리단길(신용산역 1번 출구): 감각적인 베이커리·브런치 카페와 편집숍이 골목마다 이어져 외국인 방문객 만족도가 높은 산책 코스입니다.",
+            "노을 · 여의도·반포 한강공원 피크닉: 강변 편의점에서 즉석 한강라면을 끓여 먹고, 배달존으로 치킨·맥주(치맥)를 받아 노을을 감상하는 서울 대표 로컬 체험입니다.",
+            "밤 · 을지로3가(‘힙지로’): 낮에는 인쇄·철물 골목이지만 저녁이 되면 레트로 감성 호프·노가리 골목과 숨은 루프탑·바이닐 바가 열리는 독특한 야간 명소입니다.",
+        ),
+        eligibility_en="All travelers, expats & digital nomads looking for authentic local Seoul neighborhoods beyond standard tour buses.",
+        eligibility_kr="단체 관광 코스를 넘어 서울 현지인 감성을 느끼고 싶은 외국인 여행객·국내 체류자 누구나",
+        action_en="Take Subway Line 4 to Sinyongsan, Line 5 to Yeouinaru (Exit 2/3) for Hangang Park, and Line 2/3 to Euljiro 3-ga—all covered by the Seoul Climate Card.",
+        action_kr="지하철 4호선 신용산역 → 5호선 여의나루역(2·3번 출구) → 2·3호선 을지로3가역 순으로 이동하면 서울 기후동행카드 한 장으로 편하게 둘러볼 수 있습니다.",
+        source_label="VisitSeoul · Seoul Local Neighborhoods",
+        source_url="https://english.visitseoul.net",
+        photos=(
+            (
+                "assets/travel-hanriver-euljiro.jpg",
+                "Hangang River Sunset Picnic & Seoul Twilight Skyline",
+                "여의도·반포 한강공원 노을 피크닉과 서울 도심 야경",
+            ),
+        ),
+    ),
+    BilingualGuideSection(
+        code="10",
+        tag_filter="travel",
+        audience="visitor",
+        scope_badge_en="COASTAL ESCAPE · BUSAN & SOKCHO",
+        scope_badge_kr="바다·미식 코스 · 부산 해운대 · 속초 중앙시장",
+        is_local_gangwon=True,
+        title_en="Ocean & Food Trips Beyond Seoul: Busan Blueline Sky Capsule, Gwangalli & Sokcho East Sea Market",
+        title_kr="서울 밖 바다 여행 대표 코스: 부산 해운대 블루라인파크(해변열차)·광안리 & 강원 속초 중앙시장",
+        summary_en=(
+            "Pair Korea's #1 coastal city Busan (KTX 2h 40m from Seoul) with Gangwon's East Sea port Sokcho (2h 30m express bus) "
+            "for ocean-view rail rides, night drone shows, and bustling traditional street food markets."
+        ),
+        summary_kr=(
+            "서울에서 KTX로 2시간 40분 거리인 부산(해운대·광안리)과 고속버스로 2시간 반 거리인 강원 속초는 외국인 여행객이 가장 선호하는 바다·야경·시장 먹거리 대표 코스입니다."
+        ),
+        bullets_en=(
+            "Busan Haeundae Blueline Park (Mipo–Cheongsapo): Ride the pastel Sky Capsule monorail or coastal Beach Train right above the East Sea cliffs (book Sky Capsule slots online in advance).",
+            "Busan Gwangalli Beach & Gamcheon Culture Village: Catch the free weekend Gwangalli M Drone Light Show over Gwangan Bridge and explore Gamcheon's hillside pastel alleys.",
+            "Sokcho Tourist & Fishery Market (Gangwon East Sea): Combine an Inje/Seoraksan trip with Sokcho Central Market—famous for crispy sweet-spicy chicken (Dakgangjeong), crab dishes, and Abai Village ferry.",
+        ),
+        bullets_kr=(
+            "부산 해운대 블루라인파크(미포~청사포): 탁 트인 동해 바다 위를 달리는 스카이캡슐(사전 예약 권장)과 해변열차는 부산 최고 인기 포토 코스입니다.",
+            "광안리 해수욕장 & 감천문화마을: 주말 밤 광안대교 위 드론 라이트쇼를 감상하고, 낮에는 감천문화마을 골목 투어를 즐기기 좋습니다.",
+            "강원 속초 중앙시장(속초관광수산시장): 인제·설악산 일정과 묶기 좋은 동해안 대표 미식 코스로, 닭강정·대게·아바이마을 갯배 체험을 한 번에 즐길 수 있습니다.",
+        ),
+        eligibility_en="International visitors & expats planning a weekend or 2–3 day coastal trip outside Seoul.",
+        eligibility_kr="서울 외 지역 1박 2일~2박 3일 바다·미식 여행을 계획하는 외국인 여행객 및 국내 거주자",
+        action_en="Book KTX tickets to Busan on letskorail.com (English supported) or reserve Seoul–Sokcho express buses via KOBUS / T-money GO.",
+        action_kr="부산행 KTX는 코레일 영문 예매(letskorail.com), 속초행 고속버스는 고속버스 티머니(KOBUS) 앱에서 간편하게 사전 예매할 수 있습니다.",
+        source_label="Korea Tourism Organization · VisitKorea",
+        source_url="https://english.visitkorea.or.kr",
+        photos=(
+            (
+                "assets/travel-busan-coast.jpg",
+                "Busan Haeundae Blueline Coastal Rail & East Sea View",
+                "부산 해운대 해안 절벽과 블루라인파크 바다 전망",
+            ),
+        ),
+    ),
+    BilingualGuideSection(
+        code="11",
+        tag_filter="travel",
+        audience="visitor",
+        scope_badge_en="K-LIFESTYLE · OLIVE YOUNG & CONVENIENCE STORES",
+        scope_badge_kr="K-컬처 체험 · 올리브영 면세 · 편의점 · 인생네컷",
+        is_local_gangwon=False,
+        title_en="K-Lifestyle Essentials: Olive Young Instant Tax-Free, Korean Convenience Store Combos & Photo Booths",
+        title_kr="외국인이 가장 많이 찾는 K-라이프 체험: 올리브영 즉시환급 · 한국 편의점 꿀조합 · 셀프 포토부스(인생네컷)",
+        summary_en=(
+            "Some of Korea's most viral travel moments happen inside everyday neighborhood spots—from tax-free K-beauty hauls at Olive Young "
+            "to 24-hour convenience store snack combos and neon 4-cut photo booths."
+        ),
+        summary_kr=(
+            "한국 여행에서 외국인들이 가장 열광하는 일상 문화는 거창한 관광지가 아니라 올리브영 K-뷰티 쇼핑, 24시간 편의점 간식 조합, 그리고 길거리 셀프 포토부스(인생네컷)입니다."
+        ),
+        bullets_en=(
+            "Olive Young Instant Tax Refund: At major Olive Young stores in Myeongdong, Seongsu, and Hongdae, spend KRW 15,000+ and show your physical passport at checkout for an immediate VAT deduction—no airport queue needed.",
+            "Korean Convenience Store (CU / GS25 / 7-Eleven) Viral Combos: Mix an iced cup (KRW 800) + pouch coffee/ade, try triangle kimbap (Samgak-kimbap) + cup ramyeon, or check the dessert fridge for seasonal pastries.",
+            "Korean 4-Cut Photo Booths (Life4Cuts / Photoism): Step into ubiquitous 24/7 booths in Hongdae, Seongsu, and Gangnam with free props; scan the printed QR code to download digital photos & timelapse videos straight to your phone.",
+        ),
+        bullets_kr=(
+            "올리브영 매장 즉시환급(Tax Free): 명동·성수·홍대 등 주요 매장에서 1회 15,000원 이상 결제 시 계산대에 실물 여권을 제시하면 공항 줄 서기 없이 현장에서 바로 부가세가 차감됩니다.",
+            "한국 편의점(CU·GS25·세븐일레븐) 필수 체험: 얼음컵+파우치 음료 조합, 삼각김밥+컵라면, 그리고 매달 새롭게 출시되는 냉장 디저트는 외국인 여행객 필수 코스입니다.",
+            "길거리 셀프 포토부스(인생네컷·포토이즘 등): 홍대·성수·강남 곳곳의 24시간 무인 부스에서 소품을 착용하고 촬영한 뒤, 인화 사진 속 QR코드를 스캔하면 원본 사진과 타임랩스 영상을 폰으로 바로 저장할 수 있습니다.",
+        ),
+        eligibility_en="All visitors to Korea (carry your physical passport for Olive Young instant tax-free checkout).",
+        eligibility_kr="한국을 방문한 모든 외국인 여행객(올리브영 즉시환급 시 실물 여권 필수 지참)",
+        action_en="Keep your physical passport in your daypack while shopping in Seongsu, Myeongdong, or Hongdae, and check store doors for the 'Tax Free' sticker.",
+        action_kr="성수·명동·홍대 쇼핑 시 실물 여권을 챙기시고 매장 출입문의 'Tax Free' 스티커를 확인한 뒤 결제 전 여권을 먼저 제시하세요.",
+        source_label="VisitKorea · Shopping & K-Culture Guide",
+        source_url="https://english.visitkorea.or.kr",
+        photos=(
+            (
+                "assets/travel-klifestyle.jpg",
+                "Trendy Seoul Street Cafes & Evening K-Lifestyle Vibe",
+                "성수·홍대 저녁 감성 거리와 K-라이프스타일 카페·숍",
+            ),
+        ),
+    ),
 )
 
 
@@ -469,7 +589,7 @@ def render_foreigner_hub_body() -> str:
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <span style="font-size:0.84rem;font-weight:700;color:var(--ink);">Target &middot; 대상 구분</span>
             <div class="region-segmented" role="group" aria-label="Audience Filter">
-              <button class="region-btn active" type="button" data-hub-audience-btn="all">All (8)</button>
+              <button class="region-btn active" type="button" data-hub-audience-btn="all">All (11)</button>
               <button class="region-btn" type="button" data-hub-audience-btn="resident">국내거주 (In Korea)</button>
               <button class="region-btn" type="button" data-hub-audience-btn="visitor">해외·방한 (From Abroad)</button>
             </div>
@@ -484,12 +604,12 @@ def render_foreigner_hub_body() -> str:
           </div>
         </div>
         <div class="chip-row">
-          <button class="filter-chip active" type="button" data-hub-chip="ALL"><span class="chip-dot"></span>All 8 Guides</button>
+          <button class="filter-chip active" type="button" data-hub-chip="ALL"><span class="chip-dot"></span>All 11 Guides</button>
           <button class="filter-chip" type="button" data-hub-chip="benefits"><span class="chip-dot"></span>01 · Visa Benefits &amp; NHIS</button>
           <button class="filter-chip" type="button" data-hub-chip="gangwon"><span class="chip-dot"></span>02 · Gangwon &amp; Inje Pass</button>
           <button class="filter-chip" type="button" data-hub-chip="nomad"><span class="chip-dot"></span>03 · Digital Nomad (F-1-D)</button>
           <button class="filter-chip" type="button" data-hub-chip="tax"><span class="chip-dot"></span>04 · 50% / 19% Tax Cuts</button>
-          <button class="filter-chip" type="button" data-hub-chip="travel"><span class="chip-dot"></span>05–07 · Travel &amp; Hotspots</button>
+          <button class="filter-chip" type="button" data-hub-chip="travel"><span class="chip-dot"></span>05–11 · Travel &amp; Hotspots</button>
           <button class="filter-chip" type="button" data-hub-chip="entry"><span class="chip-dot"></span>08 · Entry (K-ETA) &amp; Tax Refund</button>
         </div>
       </section>
@@ -500,7 +620,7 @@ def render_foreigner_hub_body() -> str:
           <span class="feed-hint">Click any row header to collapse or expand</span>
         </div>
         <div class="feed-header-right">
-          <span class="count-readout" id="hub-count-readout">08 GUIDES</span>
+          <span class="count-readout" id="hub-count-readout">11 GUIDES</span>
           <button class="expand-all-btn" id="toggle-all-cards-btn" type="button">Collapse All −</button>
         </div>
       </div>
