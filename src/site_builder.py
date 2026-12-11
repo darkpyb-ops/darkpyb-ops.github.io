@@ -6,6 +6,7 @@ import hashlib
 import html
 import json
 import shutil
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -2867,6 +2868,9 @@ def build_static_site(
     posts_out_dir.mkdir(parents=True, exist_ok=True)
 
     (output_dir / ".nojekyll").write_text("", encoding="utf-8")
+    parsed_host = urllib.parse.urlparse(config.site_url).hostname or ""
+    if parsed_host and not parsed_host.endswith(".github.io") and parsed_host != "example.github.io":
+        (output_dir / "CNAME").write_text(f"{parsed_host}\n", encoding="utf-8")
     (assets_dir / "style.css").write_text(STYLE_CSS, encoding="utf-8")
     (assets_dir / "app.js").write_text(APP_JS, encoding="utf-8")
     static_media_dir = DATA_DIR / "assets"

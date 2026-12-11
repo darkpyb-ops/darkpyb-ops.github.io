@@ -82,7 +82,7 @@ jobs:
           LAW_GO_KR_OC: ${{ secrets.LAW_GO_KR_OC }}
           SITE_TITLE: ${{ vars.SITE_TITLE || '데일리 생활정책 브리핑' }}
           SITE_SUBTITLE: ${{ vars.SITE_SUBTITLE || '세금·정부 혜택부터 소상공인 지원, 무료강좌·교육, 국내거주 외국인·해외진출 정책까지 매일 아침 깔끔하게 요약해 드립니다.' }}
-          SITE_URL: ${{ vars.SITE_URL }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://thedailybriefing.co.kr' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-flash-latest' }}
         run: |
           FLAGS=""

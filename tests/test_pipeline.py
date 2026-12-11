@@ -618,6 +618,28 @@ class PipelineUnitTests(unittest.TestCase):
             self.assertIn("assets/travel-ganghwa.jpg", foreigners_html)
             self.assertIn("assets/travel-transit.jpg", foreigners_html)
 
+    def test_custom_domain_generates_cname_and_canonical_urls(self) -> None:
+        target_dt = date(2026, 12, 11)
+        raw_items = collect_demo_items(target_dt)
+        issue = build_issue_fallback(raw_items, target_dt)
+        cfg = AppConfig(
+            site_title="데일리 생활정책 브리핑",
+            site_subtitle="매일 아침 세금·지원금 큐레이션",
+            site_url="https://thedailybriefing.co.kr",
+            site_author="에디터",
+            data_go_kr_api_key="",
+            law_go_kr_oc="",
+            gemini_api_key="",
+            gemini_model="gemini-2.5-flash",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            out = build_static_site([issue], cfg, output_dir=Path(tmp))
+            cname_path = out / "CNAME"
+            self.assertTrue(cname_path.exists())
+            self.assertEqual(cname_path.read_text(encoding="utf-8").strip(), "thedailybriefing.co.kr")
+            sitemap_xml = (out / "sitemap.xml").read_text(encoding="utf-8")
+            self.assertIn("https://thedailybriefing.co.kr/", sitemap_xml)
+
 
 if __name__ == "__main__":
     unittest.main()

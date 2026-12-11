@@ -13,11 +13,12 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-ENV_PATH = ROOT_DIR / ".env"
+SCRIPT_DIR = Path(__file__).resolve().parent
+ENV_CANDIDATES = (SCRIPT_DIR / ".env", SCRIPT_DIR.parent / ".env")
 KST = timezone(timedelta(hours=9))
 DEFAULT_REPO = "darkpyb-ops/darkpyb-ops.github.io"
-DEFAULT_STATUS_URL = "https://darkpyb-ops.github.io/status.json"
+DEFAULT_STATUS_URL = "https://thedailybriefing.co.kr/status.json"
+FALLBACK_STATUS_URL = "https://darkpyb-ops.github.io/status.json"
 MACOS_CERT_PEM = Path("/etc/ssl/cert.pem")
 
 
@@ -59,18 +60,23 @@ def _gh_api(url: str, token: str, method: str = "GET", payload: dict | None = No
 
 
 def _is_today_published(today_iso: str, status_url: str) -> bool:
-    try:
-        req = urllib.request.Request(
-            f"{status_url}?t={int(datetime.now().timestamp())}",
-            headers={"User-Agent": "DailyBriefingWatchdog/1.0"},
-        )
-        with urllib.request.urlopen(req, timeout=15, context=_ssl_context()) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        latest = str(data.get("latest_issue_date") or "").strip()
-        return latest >= today_iso
-    except Exception as exc:
-        logging.warning("status.json 조회 실패 (워크플로우 상태 확인으로 계속 진행): %s", exc)
-        return False
+    candidates = [status_url]
+    if status_url != FALLBACK_STATUS_URL:
+        candidates.append(FALLBACK_STATUS_URL)
+    for url in candidates:
+        try:
+            req = urllib.request.Request(
+                f"{url}?t={int(datetime.now().timestamp())}",
+                headers={"User-Agent": "DailyBriefingWatchdog/1.0"},
+            )
+            with urllib.request.urlopen(req, timeout=15, context=_ssl_context()) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            latest = str(data.get("latest_issue_date") or "").strip()
+            if latest >= today_iso:
+                return True
+        except Exception as exc:
+            logging.warning("status.json 조회 실패 (%s): %s", url, exc)
+    return False
 
 
 def main() -> int:
@@ -83,7 +89,8 @@ def main() -> int:
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-    _load_env(ENV_PATH)
+    for env_candidate in ENV_CANDIDATES:
+        _load_env(env_candidate)
 
     token = os.environ.get("GITHUB_TOKEN", "").strip()
     repo = os.environ.get("GITHUB_REPO", DEFAULT_REPO).strip() or DEFAULT_REPO
