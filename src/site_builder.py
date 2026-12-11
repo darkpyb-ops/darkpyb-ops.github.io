@@ -2868,6 +2868,10 @@ def build_static_site(
     posts_out_dir.mkdir(parents=True, exist_ok=True)
 
     (output_dir / ".nojekyll").write_text("", encoding="utf-8")
+    (output_dir / "google86308375d6fd1dc3.html").write_text(
+        "google-site-verification: google86308375d6fd1dc3.html\n",
+        encoding="utf-8",
+    )
     parsed_host = urllib.parse.urlparse(config.site_url).hostname or ""
     if parsed_host and not parsed_host.endswith(".github.io") and parsed_host != "example.github.io":
         (output_dir / "CNAME").write_text(f"{parsed_host}\n", encoding="utf-8")
