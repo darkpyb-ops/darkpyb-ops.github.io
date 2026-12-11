@@ -2297,6 +2297,10 @@ APP_JS = """\
       if (filterEmpty) {
         filterEmpty.classList.toggle('hidden', matchedCards.length > 0);
       }
+      const foreignerCallout = document.getElementById('foreigner-hub-callout');
+      if (foreignerCallout) {
+        foreignerCallout.classList.toggle('hidden', activeCat !== '국내거주 외국인');
+      }
       if (loadMoreWrap && loadMoreBtn) {
         const remaining = matchedCards.length - effectiveLimit;
         if (isDefaultFeed && remaining > 0) {
@@ -2350,12 +2354,36 @@ APP_JS = """\
     applyFilter(false);
   }
 
-  // 10. Bilingual Expat & Gangwon Hub Controls (EN / KR / BOTH + Topic Chips)
+  // 10. Bilingual Expat & Gangwon Hub Controls (EN / KR / BOTH + Audience + Topic Chips)
   const hubRoot = document.querySelector('[data-hub-root]');
   if (hubRoot) {
     const langBtns = document.querySelectorAll('[data-lang-btn]');
+    const audienceBtns = document.querySelectorAll('[data-hub-audience-btn]');
     const hubChips = document.querySelectorAll('[data-hub-chip]');
     const hubCards = document.querySelectorAll('[data-hub-card]');
+    const hubCounter = document.getElementById('hub-count-readout');
+    let activeAudience = 'all';
+    let activeTopic = 'ALL';
+
+    function applyHubFilter() {
+      let visibleCount = 0;
+      hubCards.forEach(function (card) {
+        const topic = card.getAttribute('data-hub-topic') || '';
+        const audience = card.getAttribute('data-hub-audience') || 'resident';
+        const topicMatch = activeTopic === 'ALL' || topic === activeTopic;
+        const audienceMatch =
+          activeAudience === 'all' ||
+          audience === 'both' ||
+          audience === activeAudience;
+        const show = topicMatch && audienceMatch;
+        card.classList.toggle('hidden', !show);
+        if (show) visibleCount += 1;
+      });
+      if (hubCounter) {
+        hubCounter.textContent = String(visibleCount).padStart(2, '0') + ' GUIDES';
+      }
+      syncToggleAllLabel();
+    }
 
     langBtns.forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -2365,16 +2393,21 @@ APP_JS = """\
       });
     });
 
+    audienceBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        audienceBtns.forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        activeAudience = btn.getAttribute('data-hub-audience-btn') || 'all';
+        applyHubFilter();
+      });
+    });
+
     hubChips.forEach(function (chip) {
       chip.addEventListener('click', function () {
         hubChips.forEach(function (c) { c.classList.remove('active'); });
         chip.classList.add('active');
-        const targetTopic = chip.getAttribute('data-hub-chip') || 'ALL';
-        hubCards.forEach(function (card) {
-          const topic = card.getAttribute('data-hub-topic') || '';
-          card.classList.toggle('hidden', targetTopic !== 'ALL' && topic !== targetTopic);
-        });
-        syncToggleAllLabel();
+        activeTopic = chip.getAttribute('data-hub-chip') || 'ALL';
+        applyHubFilter();
       });
     });
   }
@@ -3111,6 +3144,11 @@ def build_static_site(
             <button class="expand-all-btn" id="toggle-all-cards-btn" type="button">전체 펼치기 +</button>
           </div>
         </div>
+
+        <a id="foreigner-hub-callout" class="disclaimer-box hidden" href="foreigners.html" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;text-decoration:none;border-color:var(--accent);">
+          <span><strong style="color:var(--accent);">한·영 상설 외국인 종합 가이드</strong> &middot; 국내거주 외국인(건보 감면·세금특례·강원도민증)과 해외·방한 예정자(K-ETA·부가세 환급·디지털 노마드·여행 핫플) 정책을 한눈에 비교해 보세요.</span>
+          <span style="font-weight:700;color:var(--accent);white-space:nowrap;">English / Korean 가이드 보기 &rarr;</span>
+        </a>
 
         <section id="cards-feed" class="ledger-feed">
           {latest_cards_html}

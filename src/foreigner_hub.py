@@ -26,6 +26,7 @@ class BilingualGuideSection:
     source_label: str
     source_url: str
     photos: tuple[tuple[str, str, str], ...] = ()
+    audience: str = "resident"  # "resident" | "visitor" | "both"
 
 
 FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
@@ -98,6 +99,7 @@ FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
     BilingualGuideSection(
         code="03",
         tag_filter="nomad",
+        audience="both",
         scope_badge_en="VISA · F-1-D WORKATION",
         scope_badge_kr="비자 · 디지털 노마드(F-1-D)",
         is_local_gangwon=True,
@@ -163,6 +165,7 @@ FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
     BilingualGuideSection(
         code="05",
         tag_filter="travel",
+        audience="visitor",
         scope_badge_en="SEOUL · HOTSPOTS & HERITAGE",
         scope_badge_kr="서울 · 대표 관광지 & 핫플레이스",
         is_local_gangwon=False,
@@ -203,6 +206,7 @@ FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
     BilingualGuideSection(
         code="06",
         tag_filter="travel",
+        audience="visitor",
         scope_badge_en="GANGWON · INJE & GANGHWA-DO",
         scope_badge_kr="강원 인제 · 서울 근교 강화도",
         is_local_gangwon=True,
@@ -248,6 +252,7 @@ FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
     BilingualGuideSection(
         code="07",
         tag_filter="travel",
+        audience="visitor",
         scope_badge_en="TRANSIT PASS · TRAVEL APPS",
         scope_badge_kr="교통패스 · 외국인 필수 앱",
         is_local_gangwon=False,
@@ -285,6 +290,40 @@ FOREIGNER_GUIDE_SECTIONS: tuple[BilingualGuideSection, ...] = (
             ),
         ),
     ),
+    BilingualGuideSection(
+        code="08",
+        tag_filter="entry",
+        audience="visitor",
+        scope_badge_en="FROM ABROAD · K-ETA & TAX REFUND",
+        scope_badge_kr="해외거주·방한 · 입국 & 부가세 환급",
+        is_local_gangwon=False,
+        title_en="Visiting Korea from Abroad: K-ETA Check, Digital Arrival & Instant VAT Tax Refund",
+        title_kr="해외거주·방한 외국인 필수 가이드: K-ETA 사전 확인 · 전자입국신고 · 부가세(VAT) 즉시·공항 환급",
+        summary_en=(
+            "Unlike long-term ARC residents, short-term visitors arriving from abroad follow different entry rules (K-ETA / e-Arrival Card) "
+            "and qualify for immediate or airport VAT Tax Refunds on shopping purchases of KRW 15,000 or more."
+        ),
+        summary_kr=(
+            "국내 외국인등록증(ARC) 보유자와 달리 해외에서 단기 입국하는 외국인은 K-ETA(전자여행허가) 대상 여부 확인 및 전자입국신고서 작성, "
+            "그리고 1회 15,000원 이상 구매 시 부가세(VAT) 즉시·공항 환급 혜택을 받을 수 있습니다."
+        ),
+        bullets_en=(
+            "K-ETA Check Before Flight: Check whether your passport nationality requires a Korea Electronic Travel Authorization (k-eta.go.kr) at least 72 hours before departure; the official government fee is KRW 10,000 (avoid unofficial third-party fee sites).",
+            "Arrival & Customs: Fill out the Korea e-Arrival Card online before arrival (or paper form on board) and keep your hotel address and return ticket handy.",
+            "Tax-Free Shopping (VAT Refund): Short-term visitors staying under 6 months can get VAT refunded on single-receipt purchases of KRW 15,000+ at Tax-Free stores—bring your physical passport for instant in-store deduction or scan receipts at Incheon Airport.",
+        ),
+        bullets_kr=(
+            "출국 전 K-ETA 확인: 입국 전 공식 사이트(k-eta.go.kr)에서 본인 국적의 K-ETA 면제·신청 대상 여부를 확인하세요(공식 수수료 10,000원, 대행 사설 사이트 주의).",
+            "입국 신고 간편화: 온라인 전자입국신고(e-Arrival Card) 또는 기내 입국신고서 작성 시 체류지 주소와 연락처를 미리 준비하면 수속이 빠릅니다.",
+            "부가세(VAT) 환급 혜택: 6개월 미만 단기 체류 방한 외국인이 사후면세점(Tax Free)에서 1회 15,000원 이상 구매 시 실물 여권을 제시하면 매장 즉시환급 또는 인천공항 키오스크 환급이 가능합니다.",
+        ),
+        eligibility_en="Foreign nationals visiting Korea from abroad for tourism, business, or short-term stay (under 6 months for Tax Refund).",
+        eligibility_kr="해외에서 입국하는 단기 방한 외국인(관광·비즈니스 목적, 부가세 환급은 6개월 미만 체류자 대상)",
+        action_en="Verify your nationality on the official K-ETA portal (k-eta.go.kr) before booking flights, and carry your physical passport when shopping at Tax-Free stores.",
+        action_kr="항공권 예매 전 공식 K-ETA 포털(k-eta.go.kr)에서 대상 여부를 조회하고, 국내 면세·사후면세 쇼핑 시 실물 여권을 지참하세요.",
+        source_label="Ministry of Justice · K-ETA Official Portal",
+        source_url="https://www.k-eta.go.kr",
+    ),
 )
 
 
@@ -313,16 +352,26 @@ def render_foreigner_hub_body() -> str:
             )
             photos_html = f'<div class="{grid_cls}">{figures}</div>'
 
+        audience_badge_en = (
+            "IN KOREA & ABROAD"
+            if sec.audience == "both"
+            else ("FROM ABROAD · VISITOR" if sec.audience == "visitor" else "IN KOREA · RESIDENT")
+        )
+        audience_badge_kr = (
+            "국내·해외 공통"
+            if sec.audience == "both"
+            else ("해외·방한 예정" if sec.audience == "visitor" else "국내거주 외국인")
+        )
         cards_html_parts.append(
             f"""
-        <article class="briefing-card is-open hub-guide-card" data-hub-card="1" data-hub-topic="{sec.tag_filter}">
+        <article class="briefing-card is-open hub-guide-card" data-hub-card="1" data-hub-topic="{sec.tag_filter}" data-hub-audience="{sec.audience}">
           <button class="card-summary-trigger" type="button" aria-expanded="true">
             <span class="card-index-col">{sec.code}</span>
             <div class="card-summary-main">
               <div class="card-meta-row">
                 <span class="region-badge {badge_cls}" data-lang="en">{html.escape(sec.scope_badge_en)}</span>
                 <span class="region-badge {badge_cls}" data-lang="kr">{html.escape(sec.scope_badge_kr)}</span>
-                <span class="cat-badge"><span class="cat-code">2026 VERIFIED</span>OFFICIAL GUIDE</span>
+                <span class="cat-badge"><span class="cat-code" data-lang="en">{audience_badge_en}</span><span class="cat-code" data-lang="kr">{audience_badge_kr}</span>OFFICIAL GUIDE</span>
               </div>
               <h2 class="card-headline" data-lang="en">{html.escape(sec.title_en)}</h2>
               <h2 class="card-headline" data-lang="kr">{html.escape(sec.title_kr)}</h2>
@@ -416,23 +465,32 @@ def render_foreigner_hub_body() -> str:
       </section>
 
       <section class="command-console" id="briefing-console" aria-label="Language and Topic Controls">
-        <div class="filter-top-row" style="justify-content:space-between;">
-          <div style="font-size:0.88rem;font-weight:700;color:var(--ink);">
-            Reading Language &middot; 본문 언어 보기 설정
+        <div class="filter-top-row" style="justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:0.84rem;font-weight:700;color:var(--ink);">Target &middot; 대상 구분</span>
+            <div class="region-segmented" role="group" aria-label="Audience Filter">
+              <button class="region-btn active" type="button" data-hub-audience-btn="all">All (8)</button>
+              <button class="region-btn" type="button" data-hub-audience-btn="resident">국내거주 (In Korea)</button>
+              <button class="region-btn" type="button" data-hub-audience-btn="visitor">해외·방한 (From Abroad)</button>
+            </div>
           </div>
-          <div class="region-segmented" role="group" aria-label="Language Mode">
-            <button class="region-btn active" type="button" data-lang-btn="en">English</button>
-            <button class="region-btn" type="button" data-lang-btn="both">English + Korean</button>
-            <button class="region-btn" type="button" data-lang-btn="kr">Korean</button>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:0.84rem;font-weight:700;color:var(--ink);">Language &middot; 언어</span>
+            <div class="region-segmented" role="group" aria-label="Language Mode">
+              <button class="region-btn active" type="button" data-lang-btn="en">English</button>
+              <button class="region-btn" type="button" data-lang-btn="both">EN + KR</button>
+              <button class="region-btn" type="button" data-lang-btn="kr">한국어</button>
+            </div>
           </div>
         </div>
         <div class="chip-row">
-          <button class="filter-chip active" type="button" data-hub-chip="ALL"><span class="chip-dot"></span>All 7 Guides</button>
-          <button class="filter-chip" type="button" data-hub-chip="travel"><span class="chip-dot"></span>Korea Travel &amp; Hotspots (관광·핫플)</button>
+          <button class="filter-chip active" type="button" data-hub-chip="ALL"><span class="chip-dot"></span>All 8 Guides</button>
           <button class="filter-chip" type="button" data-hub-chip="benefits"><span class="chip-dot"></span>01 · Visa Benefits &amp; NHIS</button>
           <button class="filter-chip" type="button" data-hub-chip="gangwon"><span class="chip-dot"></span>02 · Gangwon &amp; Inje Pass</button>
-          <button class="filter-chip" type="button" data-hub-chip="nomad"><span class="chip-dot"></span>03 · Digital Nomad Visa (F-1-D)</button>
+          <button class="filter-chip" type="button" data-hub-chip="nomad"><span class="chip-dot"></span>03 · Digital Nomad (F-1-D)</button>
           <button class="filter-chip" type="button" data-hub-chip="tax"><span class="chip-dot"></span>04 · 50% / 19% Tax Cuts</button>
+          <button class="filter-chip" type="button" data-hub-chip="travel"><span class="chip-dot"></span>05–07 · Travel &amp; Hotspots</button>
+          <button class="filter-chip" type="button" data-hub-chip="entry"><span class="chip-dot"></span>08 · Entry (K-ETA) &amp; Tax Refund</button>
         </div>
       </section>
 
@@ -442,7 +500,7 @@ def render_foreigner_hub_body() -> str:
           <span class="feed-hint">Click any row header to collapse or expand</span>
         </div>
         <div class="feed-header-right">
-          <span class="count-readout">07 GUIDES</span>
+          <span class="count-readout" id="hub-count-readout">08 GUIDES</span>
           <button class="expand-all-btn" id="toggle-all-cards-btn" type="button">Collapse All −</button>
         </div>
       </div>
