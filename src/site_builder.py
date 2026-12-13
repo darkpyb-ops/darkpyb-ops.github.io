@@ -2802,6 +2802,54 @@ def _render_closing_band(config: AppConfig, total_issues: int, root_prefix: str 
     """
 
 
+def _build_json_ld(title: str, desc: str, url: str, lang: str, config: AppConfig) -> str:
+    """검색·AI 검색용 구조화 데이터. 브리핑 글은 BlogPosting, 나머지는 WebPage."""
+    publisher = {"@type": "Organization", "name": config.site_title, "url": f"{config.site_url}/"}
+    data = {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": title,
+        "description": desc,
+        "url": url,
+        "inLanguage": lang,
+        "isPartOf": {"@type": "WebSite", "name": config.site_title, "url": f"{config.site_url}/"},
+        "publisher": publisher,
+    }
+    if "/posts/" in url:
+        data.update(
+            {
+                "@type": "BlogPosting",
+                "headline": title.split(" | ")[0][:110],
+                "datePublished": url.rsplit("/", 1)[-1].removesuffix(".html"),
+                "image": f"{config.site_url}/assets/og.png",
+                "author": publisher,
+            }
+        )
+    # "</script>"가 끼어들지 못하게 "<"를 이스케이프합니다
+    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def _build_llms_txt(issues: list[DailyIssue], config: AppConfig) -> str:
+    """AI 검색이 사이트를 요약해 읽을 수 있는 안내 파일 (llmstxt.org 형식)."""
+    lines = [
+        f"# {config.site_title}",
+        "",
+        f"> {config.site_subtitle}",
+        "",
+        "각 항목은 공식 기관 원문 링크를 함께 제공합니다. 최종 요건은 원문에서 확인해야 합니다.",
+        "",
+        "## 주요 페이지",
+        f"- [홈]({config.site_url}/): 최신 브리핑과 검색·필터",
+        f"- [환급·달력]({config.site_url}/toolkit.html): 미환급금 조회와 연간 세금·지원금 달력",
+        f"- [English guide]({config.site_url}/foreigners.html): benefits and travel guide for foreigners in Korea",
+        f"- [소개]({config.site_url}/about.html)",
+        "",
+        "## 최근 브리핑",
+    ]
+    lines += [f"- [{i.date} {i.issue_title}]({config.site_url}/posts/{i.date}.html)" for i in issues[:15]]
+    return "\n".join(lines) + "\n"
+
+
 def _render_layout(
     *,
     page_title: str,
@@ -2858,7 +2906,14 @@ def _render_layout(
   <meta name="naver-site-verification" content="74649f431110e6416a3ad5f3b2340bf39f52c404" />
   <title>{html.escape(page_title)}</title>
   <meta name="description" content="{html.escape(meta_desc)}" />
-  <meta property="og:type" content="article" />
+  <meta property="og:type" content="{'article' if '/posts/' in canonical_url else 'website'}" />
+  <meta property="og:site_name" content="{html.escape(config.site_title)}" />
+  <meta property="og:locale" content="{'en_US' if is_english_page else 'ko_KR'}" />
+  <meta property="og:image" content="{html.escape(config.site_url)}/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">{_build_json_ld(page_title, meta_desc, canonical_url, html_lang, config)}</script>
   <meta property="og:title" content="{html.escape(page_title)}" />
   <meta property="og:description" content="{html.escape(meta_desc)}" />
   <meta property="og:url" content="{html.escape(canonical_url)}" />
@@ -3333,6 +3388,7 @@ def build_static_site(
         f"User-agent: *\nAllow: /\nSitemap: {config.site_url}/sitemap.xml\n",
         encoding="utf-8",
     )
+    (output_dir / "llms.txt").write_text(_build_llms_txt(issues, config), encoding="utf-8")
     (output_dir / "issues.json").write_text(
         json.dumps([iss.to_dict() for iss in issues[:30]], ensure_ascii=False, indent=2),
         encoding="utf-8",
