@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import tempfile
 import unittest
 import urllib.error
@@ -561,6 +562,21 @@ class PipelineUnitTests(unittest.TestCase):
 
             sitemap_xml = (out / "sitemap.xml").read_text(encoding="utf-8")
             self.assertIn("https://darkpyb-ops.github.io/toolkit.html", sitemap_xml)
+
+    def test_share_meta_structured_data_and_llms_txt(self) -> None:
+        issue = build_issue_fallback(collect_demo_items(date(2026, 12, 8)), date(2026, 12, 8))
+        cfg = AppConfig(
+            site_title="t</script>", site_subtitle="s", site_url="https://example.github.io", site_author="a",
+            data_go_kr_api_key="", law_go_kr_oc="", gemini_api_key="", gemini_model="m",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            out = build_static_site([issue], cfg, output_dir=Path(tmp))
+            for rel, kind in (("index.html", "WebPage"), ("posts/2026-12-08.html", "BlogPosting")):
+                page = (out / rel).read_text(encoding="utf-8")
+                self.assertIn('property="og:image" content="https://example.github.io/assets/og.png"', page)
+                blob = page.split('<script type="application/ld+json">')[1].split("</script>")[0]
+                self.assertEqual(json.loads(blob)["@type"], kind)
+            self.assertIn("/posts/2026-12-08.html", (out / "llms.txt").read_text(encoding="utf-8"))
 
     def test_home_loads_older_cards_lazily(self) -> None:
         issues = [build_issue_fallback(collect_demo_items(date(2026, 12, d)), date(2026, 12, d)) for d in (8, 7, 6, 5)]
