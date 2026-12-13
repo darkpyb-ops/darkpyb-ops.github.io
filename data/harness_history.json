@@ -252,5 +252,18 @@
       "Card #5 (gov24-119200000111): 원문에 존재하지 않는 수치 '60%'이(가) 감지되었습니다. 원문에 명시된 숫자만 사용하거나 수치 추측을 제거하세요."
     ],
     "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-12-14T06:36:37+09:00",
+    "target_date": "2026-12-14",
+    "mode": "gemini_verified",
+    "status": "healthy",
+    "candidates_count": 18,
+    "published_cards_count": 6,
+    "resolved_model": "gemini-flash-latest",
+    "llm_attempts": 2,
+    "prompt_tokens_saved_pct": 43.8,
+    "violations_caught": [],
+    "site_integrity_passed": true
   }
 ]
