@@ -158,6 +158,10 @@ def render_privacy_page_body(config: AppConfig) -> str:
             Google은 쿠키를 통해 이용자의 사이트 이용 행태를 익명화된 통계 형태로 수집·분석할 수 있습니다.
             이용자는 웹 브라우저의 쿠키 설정을 통해 쿠키 저장을 거부하거나 삭제할 수 있으며, Google의 <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:700;">애널리틱스 차단 브라우저 부가기능</a>을 통해 데이터 수집을 거부할 수 있습니다.
           </p>
+          <p>
+            또한 화면 개선을 위해 <b>Microsoft Clarity</b>를 사용합니다. Clarity는 쿠키 등을 이용해 클릭·스크롤·화면 이동 같은 이용 행태를 수집하고 세션 재생·히트맵 형태로 Microsoft에 저장합니다(입력란 내용은 기본적으로 가려집니다).
+            자세한 내용은 <a href="https://privacy.microsoft.com/privacystatement" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:700;">Microsoft 개인정보처리방침</a>을 확인하세요.
+          </p>
         </div>
 
         <div class="dossier-col">
@@ -183,7 +187,7 @@ def render_privacy_page_body(config: AppConfig) -> str:
           <div class="dossier-title">05 / ENGLISH SUMMARY (PRIVACY &amp; COOKIE POLICY)</div>
           <p>
             <strong>{html.escape(config.site_title)}</strong> ({html.escape(config.site_url)}) does not require account registration or store personally identifiable information on our servers.
-            We use Google Tag Manager / Google Analytics and may display third-party advertisements via Google AdSense, which use cookies to measure traffic and serve relevant ads based on prior visits.
+            We use Microsoft Clarity (session replay and heatmaps) to improve the site, and Google Tag Manager / Google Analytics, and may display third-party advertisements via Google AdSense, which use cookies to measure traffic and serve relevant ads based on prior visits.
             You may opt out of personalized advertising at <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:700;">Google Ads Settings</a> or <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;font-weight:700;">aboutads.info</a>, or disable cookies in your browser settings.
           </p>
         </div>

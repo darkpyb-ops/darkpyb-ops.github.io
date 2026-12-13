@@ -2226,14 +2226,15 @@ APP_JS = """\
     toggleAllBtn.textContent = anyClosed ? '전체 펼치기 +' : '전체 접기 −';
   }
 
-  allCards.forEach(function (card) {
+  function bindCard(card) {
     const trigger = card.querySelector('.card-summary-trigger');
     if (!trigger) return;
     trigger.addEventListener('click', function () {
       setCardOpen(card, !card.classList.contains('is-open'));
       syncToggleAllLabel();
     });
-  });
+  }
+  allCards.forEach(bindCard);
 
   if (toggleAllBtn) {
     toggleAllBtn.addEventListener('click', function () {
@@ -2283,6 +2284,35 @@ APP_JS = """\
     const PAGE_STEP = 12;
     let visibleLimit = PAGE_STEP;
 
+    const feed = document.getElementById('cards-feed');
+    const olderSrc = feed && feed.getAttribute('data-older-src');
+    const totalCards = Number(feed && feed.getAttribute('data-total-cards')) || filterableCards.length;
+    let olderRequest = null;
+    let olderFailed = false;
+
+    function withOlderCards(then) {
+      if (!olderSrc || filterableCards.length >= totalCards) { then(); return; }
+      if (!olderRequest) {
+        olderRequest = fetch(olderSrc).then(function (res) {
+          if (!res.ok) throw new Error(res.status);
+          return res.text();
+        }).then(function (markup) {
+          const loaded = filterableCards.length;
+          feed.insertAdjacentHTML('beforeend', markup);
+          Array.from(feed.querySelectorAll('[data-filter-card]')).slice(loaded).forEach(function (card) {
+            filterableCards.push(card);
+            allCards.push(card);
+            bindCard(card);
+          });
+          olderFailed = false;
+        }).catch(function () {
+          olderRequest = null;
+          olderFailed = true;
+        });
+      }
+      olderRequest.then(then);
+    }
+
     function applyFilter(collapseAllOnFilter) {
       const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
       const isDefaultFeed = (activeCat === 'ALL' && activePersona === 'ALL' && activeRegion === 'ALL' && !query);
@@ -2317,7 +2347,7 @@ APP_JS = """\
       });
 
       if (visibleCounter) {
-        visibleCounter.textContent = String(matchedCards.length).padStart(2, '0') + ' ITEMS';
+        visibleCounter.textContent = String(isDefaultFeed ? totalCards : matchedCards.length).padStart(2, '0') + ' ITEMS';
       }
       if (filterEmpty) {
         filterEmpty.classList.toggle('hidden', matchedCards.length > 0);
@@ -2327,8 +2357,11 @@ APP_JS = """\
         foreignerCallout.classList.toggle('hidden', activeCat !== '국내거주 외국인');
       }
       if (loadMoreWrap && loadMoreBtn) {
-        const remaining = matchedCards.length - effectiveLimit;
-        if (isDefaultFeed && remaining > 0) {
+        const remaining = (isDefaultFeed ? totalCards : matchedCards.length) - Math.min(effectiveLimit, matchedCards.length);
+        if (olderFailed) {
+          loadMoreWrap.classList.remove('hidden');
+          loadMoreBtn.textContent = '지난 브리핑을 불러오지 못했습니다. 다시 시도';
+        } else if (isDefaultFeed && remaining > 0) {
           loadMoreWrap.classList.remove('hidden');
           loadMoreBtn.textContent = '지난 브리핑 더 불러오기 (+' + remaining + ')';
         } else {
@@ -2343,7 +2376,7 @@ APP_JS = """\
         chips.forEach(function (c) { c.classList.remove('active'); });
         chip.classList.add('active');
         activeCat = chip.getAttribute('data-chip') || 'ALL';
-        applyFilter(true);
+        withOlderCards(function () { applyFilter(true); });
       });
     });
 
@@ -2352,7 +2385,7 @@ APP_JS = """\
         personaChips.forEach(function (b) { b.classList.remove('active'); });
         pBtn.classList.add('active');
         activePersona = pBtn.getAttribute('data-persona-chip') || 'ALL';
-        applyFilter(true);
+        withOlderCards(function () { applyFilter(true); });
       });
     });
 
@@ -2361,19 +2394,19 @@ APP_JS = """\
         regionBtns.forEach(function (b) { b.classList.remove('active'); });
         btn.classList.add('active');
         activeRegion = btn.getAttribute('data-region-filter') || 'ALL';
-        applyFilter(true);
+        withOlderCards(function () { applyFilter(true); });
       });
     });
 
     if (loadMoreBtn) {
       loadMoreBtn.addEventListener('click', function () {
-        visibleLimit += PAGE_STEP;
-        applyFilter(false);
+        if (!olderFailed) visibleLimit += PAGE_STEP;
+        withOlderCards(function () { applyFilter(false); });
       });
     }
 
     if (searchInput) {
-      searchInput.addEventListener('input', function () { applyFilter(false); });
+      searchInput.addEventListener('input', function () { withOlderCards(function () { applyFilter(false); }); });
     }
 
     applyFilter(false);
@@ -2810,6 +2843,8 @@ def _render_layout(
 <html lang="{html_lang}" id="top">
 <head>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PDP67D77"></script>
+  <script>window.clarity=window.clarity||function(){{(window.clarity.q=window.clarity.q||[]).push(arguments);}};</script>
+  <script async src="https://www.clarity.ms/tag/zsaf28ebrr"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){{dataLayer.push(arguments);}}
@@ -2929,6 +2964,9 @@ def _build_sitemap_xml(issues: list[DailyIssue], config: AppConfig) -> str:
         + "\n".join(urls)
         + "\n</urlset>\n"
     )
+
+
+HOME_CARD_LIMIT = 12
 
 
 def build_static_site(
@@ -3056,15 +3094,20 @@ def build_static_site(
     if issues:
         latest = issues[0]
         latest_nat_count = sum(1 for c in latest.cards if c.region == "전국")
-        latest_cards_html = "\n".join(
+        feed_cards = [
             _render_card_html(card, idx)
             for idx, card in enumerate(latest.cards, start=1)
-        )
-        older_cards_html = "\n".join(
+        ] + [
             _render_card_html(card, idx, issue_date=older.date)
             for older in issues[1:15]
             for idx, card in enumerate(older.cards, start=1)
-        )
+        ]
+        # 홈은 첫 화면 분량만 싣고, 나머지는 '더 불러오기·검색·필터' 때 app.js가 가져옵니다
+        first_count = max(HOME_CARD_LIMIT, len(latest.cards))
+        home_cards_html = "\n".join(feed_cards[:first_count])
+        older_cards_html = "\n".join(feed_cards[first_count:])
+        (assets_dir / "older-cards.html").write_text(older_cards_html, encoding="utf-8")
+        older_ver = hashlib.sha256(older_cards_html.encode("utf-8")).hexdigest()[:8]
         total_visible_cards = sum(len(iss.cards) for iss in issues[:15])
         hub_banners_html = render_hub_duo_banners(today_kst)
 
@@ -3178,9 +3221,8 @@ def build_static_site(
           <span style="font-weight:700;color:var(--accent);white-space:nowrap;">English / Korean 가이드 보기 &rarr;</span>
         </a>
 
-        <section id="cards-feed" class="ledger-feed">
-          {latest_cards_html}
-          {older_cards_html}
+        <section id="cards-feed" class="ledger-feed" data-total-cards="{total_visible_cards}" data-older-src="assets/older-cards.html?v={older_ver}">
+          {home_cards_html}
         </section>
 
         <div id="load-more-wrap" class="load-more-wrap hidden">
