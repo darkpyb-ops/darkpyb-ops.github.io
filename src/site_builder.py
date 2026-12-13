@@ -2769,7 +2769,7 @@ def _render_layout(
         brand_title_html = html.escape(config.site_title)
     if is_english_page:
         lang_toggle_html = (
-            f'<a class="lang-switch-pill" href="{root_prefix}index.html" aria-label="한국어 메인 페이지로 전환">'
+            f'<a class="lang-switch-pill" href="/" aria-label="한국어 메인 페이지로 전환">'
             '<span class="lang-opt is-active">English</span>'
             '<span class="lang-opt">Korean</span>'
             "</a>"
@@ -2812,7 +2812,7 @@ def _render_layout(
 <body>
   <nav class="site-nav">
     <div class="container nav-inner">
-      <a class="brand-wrap" href="{root_prefix}index.html">
+      <a class="brand-wrap" href="/">
         <span class="brand-dot"></span>
         <span class="brand-link">{brand_title_html}</span>
         <span class="brand-edition-tag">MORNING DISPATCH</span>
@@ -2821,7 +2821,7 @@ def _render_layout(
         <span class="hud-readout" id="scroll-pct-readout" aria-hidden="true">INDEX 00%</span>
         {lang_toggle_html}
         <a class="pill-action{toolkit_active_cls}" href="{root_prefix}toolkit.html">환급·달력</a>
-        <a class="pill-action nav-archive-link" href="{root_prefix}index.html#archive-section">ARCHIVE</a>
+        <a class="pill-action nav-archive-link" href="/#archive-section">ARCHIVE</a>
         <button class="pill-action" id="theme-toggle" type="button">DARK</button>
       </div>
     </div>

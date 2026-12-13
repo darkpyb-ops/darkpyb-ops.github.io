@@ -37,7 +37,7 @@ def render_about_page_body(config: AppConfig, total_issues: int) -> str:
               <div class="spec-row"><span class="spec-key">수치 검증</span><span class="spec-val">ZERO HALLUCINATION</span></div>
               <div class="spec-row"><span class="spec-key">출처 기준</span><span class="spec-val">100% OFFICIAL PORTAL</span></div>
             </div>
-            <a class="hero-cta-pill" href="index.html">
+            <a class="hero-cta-pill" href="/">
               <span>오늘의 브리핑 보러가기</span>
               <span aria-hidden="true">&rarr;</span>
             </a>
