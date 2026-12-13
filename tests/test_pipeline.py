@@ -562,6 +562,23 @@ class PipelineUnitTests(unittest.TestCase):
             sitemap_xml = (out / "sitemap.xml").read_text(encoding="utf-8")
             self.assertIn("https://darkpyb-ops.github.io/toolkit.html", sitemap_xml)
 
+    def test_home_loads_older_cards_lazily(self) -> None:
+        issues = [build_issue_fallback(collect_demo_items(date(2026, 12, d)), date(2026, 12, d)) for d in (8, 7, 6, 5)]
+        cfg = AppConfig(
+            site_title="t", site_subtitle="s", site_url="https://example.github.io", site_author="a",
+            data_go_kr_api_key="", law_go_kr_oc="", gemini_api_key="", gemini_model="m",
+        )
+        total = sum(len(i.cards) for i in issues)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = build_static_site(issues, cfg, output_dir=Path(tmp))
+            home = (out / "index.html").read_text(encoding="utf-8")
+            older = (out / "assets" / "older-cards.html").read_text(encoding="utf-8")
+            limit = max(12, len(issues[0].cards))
+            self.assertGreater(total, limit)
+            self.assertEqual(home.count("<article class=\"briefing-card\""), limit)
+            self.assertEqual(older.count("<article class=\"briefing-card\""), total - limit)
+            self.assertIn(f'data-total-cards="{total}"', home)
+
     def test_editor_insight_and_foreigner_travel_hotspots_render_and_validate(self) -> None:
         target_dt = date(2026, 12, 8)
         raw_items = collect_demo_items(target_dt)
