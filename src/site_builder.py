@@ -771,6 +771,11 @@ button {
   border: 1.5px solid var(--accent);
 }
 
+.briefing-card { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+.archive-item { content-visibility: auto; contain-intrinsic-size: auto 80px; }
+:root:not([data-theme="dark"]) .cat-code,
+:root:not([data-theme="dark"]) .region-badge.region-local { color: #a8300f !important; }
+
 .cat-badge {
   display: inline-flex;
   align-items: center;
@@ -1262,7 +1267,7 @@ button {
   font-size: 0.68rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(243, 239, 230, 0.45);
+  color: rgba(243, 239, 230, 0.62);
 }
 
 .hidden {
@@ -2018,9 +2023,13 @@ APP_JS = """\
       if (progressBar) progressBar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
       if (scrollReadout) scrollReadout.textContent = 'INDEX ' + String(Math.round(p * 100)).padStart(2, '0') + '%';
     }
-    requestAnimationFrame(scrollTick);
   }
-  requestAnimationFrame(scrollTick);
+  let scrollQueued = false;
+  window.addEventListener('scroll', function () {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(function () { scrollQueued = false; scrollTick(); });
+  }, { passive: true });
 
   // 6. Staggered Viewport Reveals (with 1.8s failsafe so nothing ever stays hidden)
   const revealEls = document.querySelectorAll('[data-reveal]');
@@ -2054,12 +2063,13 @@ APP_JS = """\
         wordmark.style.fontSize = ((PROBE * avail) / natural).toFixed(2) + 'px';
       }
     };
-    fitWordmark();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(fitWordmark);
     }
     if ('ResizeObserver' in window) {
       new ResizeObserver(fitWordmark).observe(parent);
+    } else {
+      fitWordmark();
     }
   }
 
@@ -2130,15 +2140,22 @@ APP_JS = """\
           gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
           let mx = 0.5, my = 0.5, tx = 0.5, ty = 0.5, hover = 0, thover = 0;
-          let visible = true, tAccum = 12.0, lastNow = 0, mistRaf = 0;
+          let visible = true, tAccum = 12.0, lastNow = 0, mistRaf = 0, awake = false;
 
           const resizeMist = function () {
             const scale = Math.min(window.devicePixelRatio || 1, 2) * 0.36;
             mistCanvas.width = Math.max(1, Math.round(mistCanvas.clientWidth * scale));
             mistCanvas.height = Math.max(1, Math.round(mistCanvas.clientHeight * scale));
           };
-          resizeMist();
-          if ('ResizeObserver' in window) new ResizeObserver(resizeMist).observe(mistCanvas);
+          // 캔버스 크기를 바꾸면 그림이 지워지므로, 조절한 뒤 한 장 다시 그립니다
+          if ('ResizeObserver' in window) {
+            new ResizeObserver(function () {
+              resizeMist();
+              if (!mistRaf && visible) mistRaf = requestAnimationFrame(renderMist);
+            }).observe(mistCanvas);
+          } else {
+            resizeMist();
+          }
 
           const renderMist = function (now) {
             mistRaf = 0;
@@ -2156,7 +2173,7 @@ APP_JS = """\
             gl.uniform2f(uMouse, mx, my);
             gl.uniform1f(uHover, hover);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
-            if (!reducedMotion || hover > 0.002) {
+            if ((awake && !reducedMotion) || hover > 0.002) {
               mistRaf = requestAnimationFrame(renderMist);
             }
           };
@@ -2179,6 +2196,14 @@ APP_JS = """\
             }).observe(heroStage);
           }
           mistRaf = requestAnimationFrame(renderMist);
+          const wake = function () {
+            if (awake) return;
+            awake = true;
+            if (!mistRaf && visible) mistRaf = requestAnimationFrame(renderMist);
+          };
+          ['pointermove', 'pointerdown', 'scroll', 'keydown'].forEach(function (type) {
+            window.addEventListener(type, wake, { passive: true, once: true });
+          });
         }
       }
     }
@@ -2625,7 +2650,7 @@ def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = Non
             {tags_html}
             {date_badge}
           </div>
-          <h3 class="card-headline">{html.escape(card.headline)}</h3>
+          <h2 class="card-headline">{html.escape(card.headline)}</h2>
           <p class="card-preview-line">{html.escape(card.one_line_summary)}</p>
         </div>
         <span class="card-plus-btn" aria-hidden="true">
@@ -2726,7 +2751,7 @@ def _render_closing_band(config: AppConfig, total_issues: int, root_prefix: str 
           </div>
           <p>{html.escape(config.site_subtitle)}</p>
         </div>
-        <a class="pill-action" href="#top" style="border-color:rgba(243,239,230,0.22);color:#f3efe6;">맨 위로 이동 &#8593;</a>
+        <a class="pill-action" href="#top" style="background:transparent;border-color:rgba(243,239,230,0.22);color:#f3efe6;">맨 위로 이동 &#8593;</a>
       </div>
       <div class="wordmark-fit-box" aria-hidden="true">
         <span class="fitted-wordmark" id="fitted-wordmark">POLICY BRIEF.</span>
@@ -2803,10 +2828,13 @@ def _render_layout(
   <meta property="og:description" content="{html.escape(meta_desc)}" />
   <meta property="og:url" content="{html.escape(canonical_url)}" />
   <link rel="canonical" href="{html.escape(canonical_url)}" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23c93b14'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" /></noscript>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /></noscript>
   <link rel="stylesheet" href="{root_prefix}assets/style.css?v={css_ver}" />
 </head>
 <body>
