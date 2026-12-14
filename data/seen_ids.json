@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-14T06:36:37+09:00",
+  "updated_at": "2026-12-15T06:37:26+09:00",
   "seen_ids": [
     "demo-2026-11-28-yearend-preview",
     "demo-2026-11-28-dividend-separate-tax",
@@ -108,6 +108,12 @@
     "rss-IdBBSMSTR_000000000008nttId131636",
     "gov24-119200000082",
     "rss-IdBBSMSTR_000000000008nttId131573",
-    "gov24-119200000022"
+    "gov24-119200000022",
+    "seasonal-2026-global-overseas-stock-tax-harvesting",
+    "rss-IdBBSMSTR_000000000008nttId131703",
+    "rss-IdBBSMSTR_000000000008nttId131701",
+    "gov24-307000000197",
+    "gov24-119200000168",
+    "rss-IdBBSMSTR_000000000008nttId131721"
   ]
 }
