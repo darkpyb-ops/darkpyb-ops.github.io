@@ -293,5 +293,18 @@
       "LLM runtime exception fallback: The read operation timed out"
     ],
     "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-12-17T06:37:06+09:00",
+    "target_date": "2026-12-17",
+    "mode": "gemini_verified",
+    "status": "healthy",
+    "candidates_count": 18,
+    "published_cards_count": 6,
+    "resolved_model": "gemini-3.8-flash",
+    "llm_attempts": 3,
+    "prompt_tokens_saved_pct": 44.3,
+    "violations_caught": [],
+    "site_integrity_passed": true
   }
 ]
