@@ -15,14 +15,21 @@ REGION_KEYWORDS: dict[str, tuple[str, ...]] = {
     "대전": ("대전광역시", "대전시", "대전"),
     "울산": ("울산광역시", "울산시", "울산"),
     "세종": ("세종특별자치시", "세종시", "세종"),
-    "경기": ("경기도", "경기", "수원", "성남", "고양", "용인", "화성", "부천", "안산", "평택", "시흥", "파주", "안양"),
-    "강원": ("강원특별자치도", "강원도", "강원", "춘천", "원주", "강릉", "속초", "인제", "동해", "삼척"),
-    "충북": ("충청북도", "충북도", "충북", "청주", "충주", "제천"),
-    "충남": ("충청남도", "충남도", "충남", "천안", "아산", "서산", "당진", "논산"),
-    "전북": ("전북특별자치도", "전라북도", "전북도", "전북", "전주", "익산", "군산", "정읍"),
-    "전남": ("전라남도", "전남도", "전남", "목포", "여수", "순천", "나주", "광양"),
-    "경북": ("경상북도", "경북도", "경북", "포항", "구미", "경주", "안동", "김천", "영주"),
-    "경남": ("경상남도", "경남도", "경남", "창원", "김해", "진주", "양산", "거제", "통영"),
+    "경기": (
+        "경기도", "경기", "수원", "성남", "고양", "용인", "화성", "부천", "안산", "평택",
+        "시흥", "파주", "안양", "김포", "의정부", "하남", "광명", "군포", "오산", "이천",
+        "안성", "양주", "구리", "남양주", "포천", "의왕", "여주", "동두천", "과천", "가평", "양평", "연천",
+    ),
+    "강원": (
+        "강원특별자치도", "강원도", "강원", "춘천", "원주", "강릉", "속초", "인제", "동해", "삼척",
+        "태백", "홍천", "횡성", "영월", "평창", "정선", "철원", "화천", "양구", "고성", "양양",
+    ),
+    "충북": ("충청북도", "충북도", "충북", "청주", "충주", "제천", "보은", "옥천", "영동", "증평", "진천", "괴산", "음성", "단양"),
+    "충남": ("충청남도", "충남도", "충남", "천안", "아산", "서산", "당진", "논산", "공주", "보령", "계룡", "금산", "부여", "서천", "청양", "홍성", "예산", "태안"),
+    "전북": ("전북특별자치도", "전라북도", "전북도", "전북", "전주", "익산", "군산", "정읍", "남원", "김제", "완주", "진안", "무주", "장수", "임실", "순창", "고창", "부안"),
+    "전남": ("전라남도", "전남도", "전남", "목포", "여수", "순천", "나주", "광양", "담양", "곡성", "구례", "고흥", "보성", "화순", "장흥", "강진", "해남", "영암", "무안", "함평", "영광", "장성", "완도", "진도", "신안"),
+    "경북": ("경상북도", "경북도", "경북", "포항", "구미", "경주", "안동", "김천", "영주", "영천", "상주", "문경", "경산", "의성", "청송", "영양", "영덕", "청도", "고령", "성주", "칠곡", "예천", "봉화", "울진", "울릉"),
+    "경남": ("경상남도", "경남도", "경남", "창원", "김해", "진주", "양산", "거제", "통영", "사천", "밀양", "의령", "함안", "창녕", "고성", "남해", "하동", "산청", "함양", "거창", "합천"),
     "제주": ("제주특별자치도", "제주도", "제주", "서귀포"),
 }
 
@@ -102,21 +109,37 @@ def parse_date_range(
     return start_norm, None
 
 
+def _match_regions_in_text(text: str) -> list[str]:
+    if not text:
+        return []
+    found: list[str] = []
+    for region_label, keywords in REGION_KEYWORDS.items():
+        if any(kw in text for kw in keywords):
+            found.append(region_label)
+    return found
+
+
 def tag_regions(
+    title: str = "",
     hashtags: str = "",
     ministry_or_agency: str = "",
     executor: str = "",
     supt_regin: str = "",
 ) -> list[str]:
-    """해시태그·소관명·수행기관명·supt_regin에서 17개 시·도를 추출하고, 없으면 ['전국']을 반환합니다."""
-    blob = " ".join(x for x in (hashtags, ministry_or_agency, executor, supt_regin) if x)
-    found: list[str] = []
-    for region_label, keywords in REGION_KEYWORDS.items():
-        if any(kw in blob for kw in keywords):
-            found.append(region_label)
-    if not found:
+    """공고명·기관명·supt_regin에서 17개 시·도를 우선 추출하고, 없으면 해시태그(전부 나열 시 전국) 후 ['전국']을 반환합니다."""
+    primary_blob = " ".join(x for x in (title, ministry_or_agency, executor, supt_regin) if x)
+    primary_found = _match_regions_in_text(primary_blob)
+    if primary_found:
+        return primary_found
+
+    if "전국" in hashtags or "전국" in supt_regin:
         return ["전국"]
-    return found
+
+    hashtag_found = _match_regions_in_text(hashtags)
+    # 기업마당 전국/다수 지역 공고는 해시태그에 17개 시·도를 모두 나열하므로 8개 이상이면 전국으로 간주
+    if not hashtag_found or len(hashtag_found) >= 8:
+        return ["전국"]
+    return hashtag_found
 
 
 def tag_industries(title: str = "", field_raw: str = "", hashtags: str = "", summary: str = "") -> list[str]:
@@ -158,6 +181,7 @@ def tag_grant_item(
 ) -> tuple[list[str], list[str], list[str]]:
     """지역, 업종, 대상 태그 튜플을 반환합니다."""
     regions = tag_regions(
+        title=title,
         hashtags=hashtags,
         ministry_or_agency=ministry_or_agency,
         executor=executor,

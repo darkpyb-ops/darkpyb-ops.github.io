@@ -71,6 +71,31 @@ class GrantsPipelineTests(unittest.TestCase):
         _, industries3, _ = tag_grant_item(title="일반 종합 지원 안내")
         self.assertEqual(industries3, ["업종 무관"])
 
+        all_17_hashtags = "서울,부산,대구,인천,광주,대전,울산,세종,경기,강원,충북,충남,전북,전남,경북,경남,제주"
+        r_daegu, _, _ = tag_grant_item(
+            title="2026년 청년창업가 정주여건 지원 창업기업 모집 공고(대구 AI 활용 청년 기술창업 지원사업)",
+            executor="대구창조경제혁신센터",
+            hashtags=all_17_hashtags,
+        )
+        self.assertEqual(r_daegu, ["대구"])
+
+        r_jeonju, _, _ = tag_grant_item(
+            title="2027년 전주 서부시장상점가 청년창업공간 청춘시전 상인 모집 공고",
+            executor="기초자치단체",
+            hashtags=all_17_hashtags,
+        )
+        self.assertEqual(r_jeonju, ["전북"])
+
+        r_imsil, _, _ = tag_grant_item(title="임실 치즈마을 소상공인 지원", hashtags=all_17_hashtags)
+        self.assertEqual(r_imsil, ["전북"])
+
+        r_nationwide, _, _ = tag_grant_item(
+            title="2026년 중소기업 수출 지원 안내",
+            executor="중소벤처기업부",
+            hashtags=all_17_hashtags,
+        )
+        self.assertEqual(r_nationwide, ["전국"])
+
     def test_validate_contract_blocks_expired_http_untrusted_domain_and_duplicates(self) -> None:
         today = date(2026, 12, 17)
         items = [
