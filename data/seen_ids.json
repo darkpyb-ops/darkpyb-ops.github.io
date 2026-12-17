@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17T06:37:06+09:00",
+  "updated_at": "2026-12-18T06:37:23+09:00",
   "seen_ids": [
     "demo-2026-11-28-yearend-preview",
     "demo-2026-11-28-dividend-separate-tax",
@@ -126,6 +126,12 @@
     "rss-IdBBSMSTR_000000000008nttId131758",
     "gov24-119200000097",
     "gov24-119200000115",
-    "rss-IdBBSMSTR_000000000008nttId131720"
+    "rss-IdBBSMSTR_000000000008nttId131720",
+    "rss-IdBBSMSTR_000000000008nttId131825",
+    "rss-IdBBSMSTR_000000000008nttId131823",
+    "seasonal-2026-foreigner-gangwon-benefit-easy-inje",
+    "rss-IdBBSMSTR_000000000008nttId131702",
+    "rss-IdBBSMSTR_000000000008nttId131755",
+    "rss-IdBBSMSTR_000000000008nttId131839"
   ]
 }
