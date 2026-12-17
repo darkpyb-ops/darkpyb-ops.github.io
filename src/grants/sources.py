@@ -19,6 +19,7 @@ from typing import Any
 from src.collectors import USER_AGENT, encode_service_key
 from src.grants.model import GrantItem
 from src.grants.tagging import parse_date_range, tag_grant_item
+from src.harness import call_with_exponential_backoff
 
 logger = logging.getLogger(__name__)
 
@@ -67,12 +68,20 @@ def _ssl_context() -> ssl.SSLContext:
 
 
 def _fetch_url_text(source: str, url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    try:
+    def _do_get() -> str:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS, context=_ssl_context()) as resp:
             raw_bytes = resp.read()
             charset = resp.headers.get_content_charset() or "utf-8"
             return raw_bytes.decode(charset, errors="replace")
+
+    try:
+        return call_with_exponential_backoff(
+            _do_get,
+            max_attempts=2,
+            base_delay_sec=2.0,
+            operation_name=f"grants:{source}",
+        )
     except urllib.error.HTTPError as exc:
         raise GrantsSourceError(
             source=source,
