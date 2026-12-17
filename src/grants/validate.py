@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from src.config import ROOT_DIR, AppConfig
+from src.config import DATA_DIR, ROOT_DIR, SITE_OUTPUT_DIR, AppConfig
 from src.grants.model import GrantItem
 from src.grants.sources import (
     GrantsSourceError,
@@ -23,6 +23,7 @@ from src.grants.sources import (
 logger = logging.getLogger(__name__)
 
 KST = timezone(timedelta(hours=9))
+GRANTS_CACHE_PATH = DATA_DIR / "grants_cache.json"
 DEFAULT_BIZINFO_FIXTURE = ROOT_DIR / "tests" / "fixtures" / "grants_bizinfo_sample.json"
 DEFAULT_KSTARTUP_FIXTURE = ROOT_DIR / "tests" / "fixtures" / "grants_kstartup_sample.json"
 
@@ -110,7 +111,15 @@ def collect_and_update_grants(
     """지원사업 공고를 수집·검증하고 부분 실패 시 직전 데이터를 보존합니다."""
     now_iso = datetime.now(KST).isoformat(timespec="seconds")
     ref_today = today_kst or datetime.now(KST).date()
-    prev_items, prev_success_ts = _load_previous_grants(prev_grants_path)
+    effective_prev_path = prev_grants_path
+    if (
+        (effective_prev_path is None or not effective_prev_path.exists())
+        and not demo
+        and (prev_grants_path is None or prev_grants_path == SITE_OUTPUT_DIR / "grants" / "grants.json")
+        and GRANTS_CACHE_PATH.exists()
+    ):
+        effective_prev_path = GRANTS_CACHE_PATH
+    prev_items, prev_success_ts = _load_previous_grants(effective_prev_path)
     failed_records: list[dict[str, Any]] = []
 
     raw_items: list[GrantItem] = []
@@ -163,6 +172,17 @@ def collect_and_update_grants(
         "total_count": len(valid_items),
         "items": [it.to_dict() for it in valid_items],
     }
+    if (
+        not demo
+        and valid_items
+        and not failed_records
+        and (prev_grants_path is None or prev_grants_path == SITE_OUTPUT_DIR / "grants" / "grants.json")
+    ):
+        GRANTS_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        GRANTS_CACHE_PATH.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
     diagnostics: dict[str, Any] = {
         "grants_validation_dropped": drop_counts,
         "grants_source_failed": failed_records,
