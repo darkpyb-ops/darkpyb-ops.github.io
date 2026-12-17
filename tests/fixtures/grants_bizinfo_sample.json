@@ -1,0 +1,65 @@
+{
+  "response": {
+    "header": {
+      "resultCode": "00",
+      "resultMsg": "NORMAL SERVICE."
+    },
+    "body": {
+      "totalCount": 4,
+      "pageNo": 1,
+      "numOfRows": 100,
+      "items": {
+        "item": [
+          {
+            "pblancId": "PBLN_000000000101001",
+            "pblancNm": "2026년 소상공인 스마트상점 기술보급 지원사업 모집 공고",
+            "pblancUrl": "https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C128/AS/74/view.do?pblancId=PBLN_000000000101001",
+            "jrsdInsttNm": "중소벤처기업부",
+            "excInsttNm": "소상공인시장진흥공단",
+            "pldirSportRealmLclasCodeNm": "기술",
+            "reqstBeginEndDe": "2026-12-01 ~ 2026-12-22",
+            "trgetNm": "소상공인 자영업자",
+            "hashTags": "소상공인,스마트상점,음식,도소매,전국",
+            "bsnsSumryCn": "소상공인 점포의 디지털 전환 및 키오스크·서빙로봇 보급 지원"
+          },
+          {
+            "pblancId": "PBLN_000000000101002",
+            "pblancNm": "2026년 서울 중소기업 수출바우처 2차 참여기업 모집",
+            "pblancUrl": "https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C128/AS/74/view.do?pblancId=PBLN_000000000101002",
+            "jrsdInsttNm": "서울특별시",
+            "excInsttNm": "서울경제진흥원",
+            "pldirSportRealmLclasCodeNm": "수출",
+            "reqstBeginEndDe": "2026-12-05 ~ 2027-01-15",
+            "trgetNm": "서울시 소재 중소기업",
+            "hashTags": "서울,수출,해외마케팅,중소기업,제조",
+            "bsnsSumryCn": "수출 준비 중소기업 대상 해외인증 및 글로벌 마케팅 바우처 지원"
+          },
+          {
+            "pblancId": "PBLN_000000000101003",
+            "pblancNm": "2026년 중소기업 AI·SW 디지털 전환 컨설팅 상시 모집",
+            "pblancUrl": "https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C128/AS/74/view.do?pblancId=PBLN_000000000101003",
+            "jrsdInsttNm": "중소벤처기업부",
+            "excInsttNm": "중소기업기술정보진흥원",
+            "pldirSportRealmLclasCodeNm": "기술",
+            "reqstBeginEndDe": "상시모집 (예산 소진 시까지)",
+            "trgetNm": "국내 중소기업 및 창업기업",
+            "hashTags": "AI,소프트웨어,디지털전환,중소기업",
+            "bsnsSumryCn": "중소기업 대상 클라우드·AI 도입 현장 진단 및 컨설팅 상시 지원"
+          },
+          {
+            "pblancId": "PBLN_000000000101004",
+            "pblancNm": "2026년 초기창업패키지 바이오·헬스케어 분야 모집",
+            "pblancUrl": "https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C128/AS/74/view.do?pblancId=PBLN_000000000101004",
+            "jrsdInsttNm": "중소벤처기업부",
+            "excInsttNm": "창업진흥원",
+            "pldirSportRealmLclasCodeNm": "창업",
+            "reqstBeginEndDe": "2026-12-01 ~ 2026-12-30",
+            "trgetNm": "창업 3년 이내 창업기업",
+            "hashTags": "창업기업,바이오,의료,헬스케어",
+            "bsnsSumryCn": "업력 3년 이내 초기 창업기업 사업화 자금 및 멘토링 지원"
+          }
+        ]
+      }
+    }
+  }
+}

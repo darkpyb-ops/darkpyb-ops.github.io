@@ -13,6 +13,8 @@ from pathlib import Path
 
 from src.config import DATA_DIR, SITE_OUTPUT_DIR, AppConfig
 from src.foreigner_hub import render_foreigner_hub_body
+from src.grants.page import compute_grants_briefing_stats, render_grants_page_body
+from src.grants.validate import collect_and_update_grants
 from src.harness import HARNESS_HISTORY_PATH
 from src.legal_pages import (
     render_about_page_body,
@@ -771,11 +773,6 @@ button {
   border: 1.5px solid var(--accent);
 }
 
-.briefing-card { content-visibility: auto; contain-intrinsic-size: auto 150px; }
-.archive-item { content-visibility: auto; contain-intrinsic-size: auto 80px; }
-:root:not([data-theme="dark"]) .cat-code,
-:root:not([data-theme="dark"]) .region-badge.region-local { color: #a8300f !important; }
-
 .cat-badge {
   display: inline-flex;
   align-items: center;
@@ -1267,7 +1264,7 @@ button {
   font-size: 0.68rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(243, 239, 230, 0.62);
+  color: rgba(243, 239, 230, 0.45);
 }
 
 .hidden {
@@ -2023,13 +2020,9 @@ APP_JS = """\
       if (progressBar) progressBar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
       if (scrollReadout) scrollReadout.textContent = 'INDEX ' + String(Math.round(p * 100)).padStart(2, '0') + '%';
     }
+    requestAnimationFrame(scrollTick);
   }
-  let scrollQueued = false;
-  window.addEventListener('scroll', function () {
-    if (scrollQueued) return;
-    scrollQueued = true;
-    requestAnimationFrame(function () { scrollQueued = false; scrollTick(); });
-  }, { passive: true });
+  requestAnimationFrame(scrollTick);
 
   // 6. Staggered Viewport Reveals (with 1.8s failsafe so nothing ever stays hidden)
   const revealEls = document.querySelectorAll('[data-reveal]');
@@ -2063,13 +2056,12 @@ APP_JS = """\
         wordmark.style.fontSize = ((PROBE * avail) / natural).toFixed(2) + 'px';
       }
     };
+    fitWordmark();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(fitWordmark);
     }
     if ('ResizeObserver' in window) {
       new ResizeObserver(fitWordmark).observe(parent);
-    } else {
-      fitWordmark();
     }
   }
 
@@ -2140,22 +2132,15 @@ APP_JS = """\
           gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
           let mx = 0.5, my = 0.5, tx = 0.5, ty = 0.5, hover = 0, thover = 0;
-          let visible = true, tAccum = 12.0, lastNow = 0, mistRaf = 0, awake = false;
+          let visible = true, tAccum = 12.0, lastNow = 0, mistRaf = 0;
 
           const resizeMist = function () {
             const scale = Math.min(window.devicePixelRatio || 1, 2) * 0.36;
             mistCanvas.width = Math.max(1, Math.round(mistCanvas.clientWidth * scale));
             mistCanvas.height = Math.max(1, Math.round(mistCanvas.clientHeight * scale));
           };
-          // 캔버스 크기를 바꾸면 그림이 지워지므로, 조절한 뒤 한 장 다시 그립니다
-          if ('ResizeObserver' in window) {
-            new ResizeObserver(function () {
-              resizeMist();
-              if (!mistRaf && visible) mistRaf = requestAnimationFrame(renderMist);
-            }).observe(mistCanvas);
-          } else {
-            resizeMist();
-          }
+          resizeMist();
+          if ('ResizeObserver' in window) new ResizeObserver(resizeMist).observe(mistCanvas);
 
           const renderMist = function (now) {
             mistRaf = 0;
@@ -2173,7 +2158,7 @@ APP_JS = """\
             gl.uniform2f(uMouse, mx, my);
             gl.uniform1f(uHover, hover);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
-            if ((awake && !reducedMotion) || hover > 0.002) {
+            if (!reducedMotion || hover > 0.002) {
               mistRaf = requestAnimationFrame(renderMist);
             }
           };
@@ -2196,14 +2181,6 @@ APP_JS = """\
             }).observe(heroStage);
           }
           mistRaf = requestAnimationFrame(renderMist);
-          const wake = function () {
-            if (awake) return;
-            awake = true;
-            if (!mistRaf && visible) mistRaf = requestAnimationFrame(renderMist);
-          };
-          ['pointermove', 'pointerdown', 'scroll', 'keydown'].forEach(function (type) {
-            window.addEventListener(type, wake, { passive: true, once: true });
-          });
         }
       }
     }
@@ -2226,15 +2203,14 @@ APP_JS = """\
     toggleAllBtn.textContent = anyClosed ? '전체 펼치기 +' : '전체 접기 −';
   }
 
-  function bindCard(card) {
+  allCards.forEach(function (card) {
     const trigger = card.querySelector('.card-summary-trigger');
     if (!trigger) return;
     trigger.addEventListener('click', function () {
       setCardOpen(card, !card.classList.contains('is-open'));
       syncToggleAllLabel();
     });
-  }
-  allCards.forEach(bindCard);
+  });
 
   if (toggleAllBtn) {
     toggleAllBtn.addEventListener('click', function () {
@@ -2284,35 +2260,6 @@ APP_JS = """\
     const PAGE_STEP = 12;
     let visibleLimit = PAGE_STEP;
 
-    const feed = document.getElementById('cards-feed');
-    const olderSrc = feed && feed.getAttribute('data-older-src');
-    const totalCards = Number(feed && feed.getAttribute('data-total-cards')) || filterableCards.length;
-    let olderRequest = null;
-    let olderFailed = false;
-
-    function withOlderCards(then) {
-      if (!olderSrc || filterableCards.length >= totalCards) { then(); return; }
-      if (!olderRequest) {
-        olderRequest = fetch(olderSrc).then(function (res) {
-          if (!res.ok) throw new Error(res.status);
-          return res.text();
-        }).then(function (markup) {
-          const loaded = filterableCards.length;
-          feed.insertAdjacentHTML('beforeend', markup);
-          Array.from(feed.querySelectorAll('[data-filter-card]')).slice(loaded).forEach(function (card) {
-            filterableCards.push(card);
-            allCards.push(card);
-            bindCard(card);
-          });
-          olderFailed = false;
-        }).catch(function () {
-          olderRequest = null;
-          olderFailed = true;
-        });
-      }
-      olderRequest.then(then);
-    }
-
     function applyFilter(collapseAllOnFilter) {
       const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
       const isDefaultFeed = (activeCat === 'ALL' && activePersona === 'ALL' && activeRegion === 'ALL' && !query);
@@ -2347,7 +2294,7 @@ APP_JS = """\
       });
 
       if (visibleCounter) {
-        visibleCounter.textContent = String(isDefaultFeed ? totalCards : matchedCards.length).padStart(2, '0') + ' ITEMS';
+        visibleCounter.textContent = String(matchedCards.length).padStart(2, '0') + ' ITEMS';
       }
       if (filterEmpty) {
         filterEmpty.classList.toggle('hidden', matchedCards.length > 0);
@@ -2357,11 +2304,8 @@ APP_JS = """\
         foreignerCallout.classList.toggle('hidden', activeCat !== '국내거주 외국인');
       }
       if (loadMoreWrap && loadMoreBtn) {
-        const remaining = (isDefaultFeed ? totalCards : matchedCards.length) - Math.min(effectiveLimit, matchedCards.length);
-        if (olderFailed) {
-          loadMoreWrap.classList.remove('hidden');
-          loadMoreBtn.textContent = '지난 브리핑을 불러오지 못했습니다. 다시 시도';
-        } else if (isDefaultFeed && remaining > 0) {
+        const remaining = matchedCards.length - effectiveLimit;
+        if (isDefaultFeed && remaining > 0) {
           loadMoreWrap.classList.remove('hidden');
           loadMoreBtn.textContent = '지난 브리핑 더 불러오기 (+' + remaining + ')';
         } else {
@@ -2376,7 +2320,7 @@ APP_JS = """\
         chips.forEach(function (c) { c.classList.remove('active'); });
         chip.classList.add('active');
         activeCat = chip.getAttribute('data-chip') || 'ALL';
-        withOlderCards(function () { applyFilter(true); });
+        applyFilter(true);
       });
     });
 
@@ -2385,7 +2329,7 @@ APP_JS = """\
         personaChips.forEach(function (b) { b.classList.remove('active'); });
         pBtn.classList.add('active');
         activePersona = pBtn.getAttribute('data-persona-chip') || 'ALL';
-        withOlderCards(function () { applyFilter(true); });
+        applyFilter(true);
       });
     });
 
@@ -2394,19 +2338,19 @@ APP_JS = """\
         regionBtns.forEach(function (b) { b.classList.remove('active'); });
         btn.classList.add('active');
         activeRegion = btn.getAttribute('data-region-filter') || 'ALL';
-        withOlderCards(function () { applyFilter(true); });
+        applyFilter(true);
       });
     });
 
     if (loadMoreBtn) {
       loadMoreBtn.addEventListener('click', function () {
-        if (!olderFailed) visibleLimit += PAGE_STEP;
-        withOlderCards(function () { applyFilter(false); });
+        visibleLimit += PAGE_STEP;
+        applyFilter(false);
       });
     }
 
     if (searchInput) {
-      searchInput.addEventListener('input', function () { withOlderCards(function () { applyFilter(false); }); });
+      searchInput.addEventListener('input', function () { applyFilter(false); });
     }
 
     applyFilter(false);
@@ -2683,7 +2627,7 @@ def _render_card_html(card: BriefingCard, idx: int, issue_date: str | None = Non
             {tags_html}
             {date_badge}
           </div>
-          <h2 class="card-headline">{html.escape(card.headline)}</h2>
+          <h3 class="card-headline">{html.escape(card.headline)}</h3>
           <p class="card-preview-line">{html.escape(card.one_line_summary)}</p>
         </div>
         <span class="card-plus-btn" aria-hidden="true">
@@ -2784,7 +2728,7 @@ def _render_closing_band(config: AppConfig, total_issues: int, root_prefix: str 
           </div>
           <p>{html.escape(config.site_subtitle)}</p>
         </div>
-        <a class="pill-action" href="#top" style="background:transparent;border-color:rgba(243,239,230,0.22);color:#f3efe6;">맨 위로 이동 &#8593;</a>
+        <a class="pill-action" href="#top" style="border-color:rgba(243,239,230,0.22);color:#f3efe6;">맨 위로 이동 &#8593;</a>
       </div>
       <div class="wordmark-fit-box" aria-hidden="true">
         <span class="fitted-wordmark" id="fitted-wordmark">POLICY BRIEF.</span>
@@ -2800,54 +2744,6 @@ def _render_closing_band(config: AppConfig, total_issues: int, root_prefix: str 
       </div>
     </footer>
     """
-
-
-def _build_json_ld(title: str, desc: str, url: str, lang: str, config: AppConfig) -> str:
-    """검색·AI 검색용 구조화 데이터. 브리핑 글은 BlogPosting, 나머지는 WebPage."""
-    publisher = {"@type": "Organization", "name": config.site_title, "url": f"{config.site_url}/"}
-    data = {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "name": title,
-        "description": desc,
-        "url": url,
-        "inLanguage": lang,
-        "isPartOf": {"@type": "WebSite", "name": config.site_title, "url": f"{config.site_url}/"},
-        "publisher": publisher,
-    }
-    if "/posts/" in url:
-        data.update(
-            {
-                "@type": "BlogPosting",
-                "headline": title.split(" | ")[0][:110],
-                "datePublished": url.rsplit("/", 1)[-1].removesuffix(".html"),
-                "image": f"{config.site_url}/assets/og.png",
-                "author": publisher,
-            }
-        )
-    # "</script>"가 끼어들지 못하게 "<"를 이스케이프합니다
-    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-
-
-def _build_llms_txt(issues: list[DailyIssue], config: AppConfig) -> str:
-    """AI 검색이 사이트를 요약해 읽을 수 있는 안내 파일 (llmstxt.org 형식)."""
-    lines = [
-        f"# {config.site_title}",
-        "",
-        f"> {config.site_subtitle}",
-        "",
-        "각 항목은 공식 기관 원문 링크를 함께 제공합니다. 최종 요건은 원문에서 확인해야 합니다.",
-        "",
-        "## 주요 페이지",
-        f"- [홈]({config.site_url}/): 최신 브리핑과 검색·필터",
-        f"- [환급·달력]({config.site_url}/toolkit.html): 미환급금 조회와 연간 세금·지원금 달력",
-        f"- [English guide]({config.site_url}/foreigners.html): benefits and travel guide for foreigners in Korea",
-        f"- [소개]({config.site_url}/about.html)",
-        "",
-        "## 최근 브리핑",
-    ]
-    lines += [f"- [{i.date} {i.issue_title}]({config.site_url}/posts/{i.date}.html)" for i in issues[:15]]
-    return "\n".join(lines) + "\n"
 
 
 def _render_layout(
@@ -2866,6 +2762,7 @@ def _render_layout(
     js_ver = hashlib.sha256(APP_JS.encode("utf-8")).hexdigest()[:8]
     html_lang = "en" if is_english_page else "ko"
     toolkit_active_cls = " is-active" if active_nav == "toolkit" else ""
+    grants_active_cls = " is-active" if active_nav == "grants" else ""
     if config.site_title.startswith("데일리 "):
         brand_title_html = (
             '<span class="brand-prefix">데일리 </span>'
@@ -2875,7 +2772,7 @@ def _render_layout(
         brand_title_html = html.escape(config.site_title)
     if is_english_page:
         lang_toggle_html = (
-            f'<a class="lang-switch-pill" href="/" aria-label="한국어 메인 페이지로 전환">'
+            f'<a class="lang-switch-pill" href="{root_prefix}index.html" aria-label="한국어 메인 페이지로 전환">'
             '<span class="lang-opt is-active">English</span>'
             '<span class="lang-opt">Korean</span>'
             "</a>"
@@ -2891,8 +2788,6 @@ def _render_layout(
 <html lang="{html_lang}" id="top">
 <head>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PDP67D77"></script>
-  <script>window.clarity=window.clarity||function(){{(window.clarity.q=window.clarity.q||[]).push(arguments);}};</script>
-  <script async src="https://www.clarity.ms/tag/zsaf28ebrr"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){{dataLayer.push(arguments);}}
@@ -2906,31 +2801,21 @@ def _render_layout(
   <meta name="naver-site-verification" content="74649f431110e6416a3ad5f3b2340bf39f52c404" />
   <title>{html.escape(page_title)}</title>
   <meta name="description" content="{html.escape(meta_desc)}" />
-  <meta property="og:type" content="{'article' if '/posts/' in canonical_url else 'website'}" />
-  <meta property="og:site_name" content="{html.escape(config.site_title)}" />
-  <meta property="og:locale" content="{'en_US' if is_english_page else 'ko_KR'}" />
-  <meta property="og:image" content="{html.escape(config.site_url)}/assets/og.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <script type="application/ld+json">{_build_json_ld(page_title, meta_desc, canonical_url, html_lang, config)}</script>
+  <meta property="og:type" content="article" />
   <meta property="og:title" content="{html.escape(page_title)}" />
   <meta property="og:description" content="{html.escape(meta_desc)}" />
   <meta property="og:url" content="{html.escape(canonical_url)}" />
   <link rel="canonical" href="{html.escape(canonical_url)}" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23c93b14'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" /></noscript>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'" />
-  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="{root_prefix}assets/style.css?v={css_ver}" />
 </head>
 <body>
   <nav class="site-nav">
     <div class="container nav-inner">
-      <a class="brand-wrap" href="/">
+      <a class="brand-wrap" href="{root_prefix}index.html">
         <span class="brand-dot"></span>
         <span class="brand-link">{brand_title_html}</span>
         <span class="brand-edition-tag">MORNING DISPATCH</span>
@@ -2939,7 +2824,8 @@ def _render_layout(
         <span class="hud-readout" id="scroll-pct-readout" aria-hidden="true">INDEX 00%</span>
         {lang_toggle_html}
         <a class="pill-action{toolkit_active_cls}" href="{root_prefix}toolkit.html">환급·달력</a>
-        <a class="pill-action nav-archive-link" href="/#archive-section">ARCHIVE</a>
+        <a class="pill-action{grants_active_cls}" href="{root_prefix}grants/">맞춤 지원사업</a>
+        <a class="pill-action nav-archive-link" href="{root_prefix}index.html#archive-section">ARCHIVE</a>
         <button class="pill-action" id="theme-toggle" type="button">DARK</button>
       </div>
     </div>
@@ -3002,6 +2888,7 @@ def _build_rss_xml(issues: list[DailyIssue], config: AppConfig) -> str:
 def _build_sitemap_xml(issues: list[DailyIssue], config: AppConfig) -> str:
     urls = [
         f"  <url><loc>{html.escape(config.site_url)}/</loc></url>",
+        f"  <url><loc>{html.escape(config.site_url)}/grants/</loc></url>",
         f"  <url><loc>{html.escape(config.site_url)}/toolkit.html</loc></url>",
         f"  <url><loc>{html.escape(config.site_url)}/foreigners.html</loc></url>",
         f"  <url><loc>{html.escape(config.site_url)}/about.html</loc></url>",
@@ -3021,19 +2908,38 @@ def _build_sitemap_xml(issues: list[DailyIssue], config: AppConfig) -> str:
     )
 
 
-HOME_CARD_LIMIT = 12
-
-
 def build_static_site(
     issues: list[DailyIssue],
     config: AppConfig,
     output_dir: Path = SITE_OUTPUT_DIR,
+    grants_payload: dict | None = None,
+    grants_diagnostics: dict | None = None,
 ) -> Path:
     """저장된 전체 DailyIssue를 바탕으로 정적 웹사이트(site/)를 생성합니다."""
     assets_dir = output_dir / "assets"
     posts_out_dir = output_dir / "posts"
+    grants_out_dir = output_dir / "grants"
     assets_dir.mkdir(parents=True, exist_ok=True)
     posts_out_dir.mkdir(parents=True, exist_ok=True)
+    grants_out_dir.mkdir(parents=True, exist_ok=True)
+
+    today_kst = datetime.now(KST).date()
+    if grants_payload is None:
+        grants_payload, auto_diag = collect_and_update_grants(
+            config,
+            prev_grants_path=grants_out_dir / "grants.json",
+            demo=False,
+            today_kst=today_kst,
+        )
+        if grants_diagnostics is None:
+            grants_diagnostics = auto_diag
+    if grants_diagnostics is None:
+        grants_diagnostics = {
+            "grants_validation_dropped": {"invalid_url": 0, "invalid_date": 0, "expired": 0, "duplicate": 0},
+            "grants_source_failed": [],
+            "grants_last_success": grants_payload.get("generated_at"),
+            "grants_count": int(grants_payload.get("total_count", len(grants_payload.get("items", [])))),
+        }
 
     (output_dir / ".nojekyll").write_text("", encoding="utf-8")
     (output_dir / "google86308375d6fd1dc3.html").write_text(
@@ -3052,7 +2958,6 @@ def build_static_site(
                 shutil.copy2(src_file, assets_dir / src_file.name)
 
     total_issues = len(issues)
-    today_kst = datetime.now(KST).date()
 
     # 1. 개별 날짜 포스트 페이지 생성
     for i, issue in enumerate(issues):
@@ -3149,20 +3054,15 @@ def build_static_site(
     if issues:
         latest = issues[0]
         latest_nat_count = sum(1 for c in latest.cards if c.region == "전국")
-        feed_cards = [
+        latest_cards_html = "\n".join(
             _render_card_html(card, idx)
             for idx, card in enumerate(latest.cards, start=1)
-        ] + [
+        )
+        older_cards_html = "\n".join(
             _render_card_html(card, idx, issue_date=older.date)
             for older in issues[1:15]
             for idx, card in enumerate(older.cards, start=1)
-        ]
-        # 홈은 첫 화면 분량만 싣고, 나머지는 '더 불러오기·검색·필터' 때 app.js가 가져옵니다
-        first_count = max(HOME_CARD_LIMIT, len(latest.cards))
-        home_cards_html = "\n".join(feed_cards[:first_count])
-        older_cards_html = "\n".join(feed_cards[first_count:])
-        (assets_dir / "older-cards.html").write_text(older_cards_html, encoding="utf-8")
-        older_ver = hashlib.sha256(older_cards_html.encode("utf-8")).hexdigest()[:8]
+        )
         total_visible_cards = sum(len(iss.cards) for iss in issues[:15])
         hub_banners_html = render_hub_duo_banners(today_kst)
 
@@ -3180,6 +3080,7 @@ def build_static_site(
             for idx_iss, iss in enumerate(issues)
         )
 
+        new_grants_cnt, closing_grants_cnt = compute_grants_briefing_stats(grants_payload, today_kst)
         index_body = f"""
         <section class="hero-stage" id="hero-stage">
           <canvas class="hero-mist-canvas" id="hero-mist-canvas" aria-hidden="true"></canvas>
@@ -3276,8 +3177,14 @@ def build_static_site(
           <span style="font-weight:700;color:var(--accent);white-space:nowrap;">English / Korean 가이드 보기 &rarr;</span>
         </a>
 
-        <section id="cards-feed" class="ledger-feed" data-total-cards="{total_visible_cards}" data-older-src="assets/older-cards.html?v={older_ver}">
-          {home_cards_html}
+        <a class="disclaimer-box" href="grants/" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;text-decoration:none;">
+          <span>오늘 새로 올라온 지원사업 <strong>{new_grants_cnt}건</strong> &middot; 이번 주 마감 <strong>{closing_grants_cnt}건</strong></span>
+          <span style="font-weight:700;color:var(--accent);white-space:nowrap;">맞춤 지원사업 보기 &rarr;</span>
+        </a>
+
+        <section id="cards-feed" class="ledger-feed">
+          {latest_cards_html}
+          {older_cards_html}
         </section>
 
         <div id="load-more-wrap" class="load-more-wrap hidden">
@@ -3379,6 +3286,23 @@ def build_static_site(
     )
     (output_dir / "contact.html").write_text(contact_html, encoding="utf-8")
 
+    # 2-D. 맞춤 지원사업 공고 (기업마당 · K-Startup) 정적 JSON + 필터 페이지 생성
+    (grants_out_dir / "grants.json").write_text(
+        json.dumps(grants_payload, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    grants_html = _render_layout(
+        page_title=f"맞춤 지원사업 공고 (기업마당 · K-Startup) | {config.site_title}",
+        meta_desc="중소벤처기업부 기업마당과 창업진흥원 K-Startup의 최신 지원사업 공고를 업종·지역·대상·마감일별로 맞춤 검색하세요.",
+        canonical_url=f"{config.site_url}/grants/",
+        root_prefix="../",
+        config=config,
+        body_html=render_grants_page_body(grants_payload, today_kst),
+        total_issues=total_issues,
+        active_nav="grants",
+    )
+    (grants_out_dir / "index.html").write_text(grants_html, encoding="utf-8")
+
     # 3. RSS 2.0 & Sitemap & robots.txt & JSON API 생성
     (output_dir / "feed.xml").write_text(_build_rss_xml(issues, config), encoding="utf-8")
     (output_dir / "sitemap.xml").write_text(
@@ -3388,9 +3312,16 @@ def build_static_site(
         f"User-agent: *\nAllow: /\nSitemap: {config.site_url}/sitemap.xml\n",
         encoding="utf-8",
     )
-    (output_dir / "llms.txt").write_text(_build_llms_txt(issues, config), encoding="utf-8")
+    issues_records: list[dict] = [iss.to_dict() for iss in issues[:30]]
+    issues_records.append(
+        {
+            "record_type": "grants_diagnostics",
+            "grants_validation_dropped": grants_diagnostics.get("grants_validation_dropped", {}),
+            "grants_source_failed": grants_diagnostics.get("grants_source_failed", []),
+        }
+    )
     (output_dir / "issues.json").write_text(
-        json.dumps([iss.to_dict() for iss in issues[:30]], ensure_ascii=False, indent=2),
+        json.dumps(issues_records, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
 
@@ -3410,6 +3341,8 @@ def build_static_site(
         "total_issues": len(issues),
         "latest_issue_date": issues[0].date if issues else None,
         "latest_issue_title": issues[0].issue_title if issues else None,
+        "grants_last_success": grants_diagnostics.get("grants_last_success"),
+        "grants_count": grants_diagnostics.get("grants_count", 0),
         "recent_7_harness_runs": recent_runs,
     }
     (output_dir / "status.json").write_text(

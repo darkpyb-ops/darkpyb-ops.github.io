@@ -9,7 +9,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from src.collectors import collect_demo_items, collect_live_items
-from src.config import CONTENT_POSTS_DIR, AppConfig
+from src.config import CONTENT_POSTS_DIR, SITE_OUTPUT_DIR, AppConfig
+from src.grants.validate import collect_and_update_grants
 from src.harness import (
     HarnessRunTelemetry,
     compact_raw_items_for_llm,
@@ -83,9 +84,21 @@ def main(argv: list[str] | None = None) -> int:
         else datetime.now(KST).date()
     )
 
+    grants_payload, grants_diag = collect_and_update_grants(
+        config,
+        prev_grants_path=SITE_OUTPUT_DIR / "grants" / "grants.json",
+        demo=args.demo,
+        today_kst=target_date,
+    )
+
     if args.build_only:
         issues = load_all_issues()
-        out = build_static_site(issues, config)
+        out = build_static_site(
+            issues,
+            config,
+            grants_payload=grants_payload,
+            grants_diagnostics=grants_diag,
+        )
         logging.info("정적 사이트 빌드 완료 (%d개 호): %s", len(issues), out)
         return _verify_and_finalize_site(out)
 
@@ -96,7 +109,12 @@ def main(argv: list[str] | None = None) -> int:
             target_date.isoformat(),
         )
         issues = load_all_issues()
-        out = build_static_site(issues, config)
+        out = build_static_site(
+            issues,
+            config,
+            grants_payload=grants_payload,
+            grants_diagnostics=grants_diag,
+        )
         return _verify_and_finalize_site(out)
 
     seen_list = load_seen_ids()
@@ -112,7 +130,12 @@ def main(argv: list[str] | None = None) -> int:
     if not raw_items:
         logging.info("오늘 새로 발행할 미발행 항목이 없습니다. 기존 아카이브로 사이트를 유지합니다.")
         issues = load_all_issues()
-        out = build_static_site(issues, config)
+        out = build_static_site(
+            issues,
+            config,
+            grants_payload=grants_payload,
+            grants_diagnostics=grants_diag,
+        )
         return _verify_and_finalize_site(out)
 
     llm_attempts = 0
@@ -170,7 +193,12 @@ def main(argv: list[str] | None = None) -> int:
     record_harness_telemetry(telemetry)
 
     all_issues = load_all_issues()
-    site_dir = build_static_site(all_issues, config)
+    site_dir = build_static_site(
+        all_issues,
+        config,
+        grants_payload=grants_payload,
+        grants_diagnostics=grants_diag,
+    )
     gate_code = _verify_and_finalize_site(site_dir)
     logging.info("GitHub Pages 사이트 생성 완료: %s (총 %d호)", site_dir, len(all_issues))
     return gate_code

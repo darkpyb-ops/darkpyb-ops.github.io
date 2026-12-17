@@ -213,6 +213,8 @@ def validate_site_integrity(site_dir: Path) -> SensorReport:
         "about.html",
         "privacy.html",
         "contact.html",
+        "grants/grants.json",
+        "grants/index.html",
         "feed.xml",
         "sitemap.xml",
         "robots.txt",

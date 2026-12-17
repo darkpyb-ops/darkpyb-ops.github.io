@@ -1,0 +1,49 @@
+{
+  "totalCount": 3,
+  "pageNo": 1,
+  "numOfRows": 100,
+  "data": [
+    {
+      "pbanc_sn": "170001",
+      "biz_pbanc_nm": "2026년 예비창업패키지(부산·경남권) 예비창업자 모집",
+      "pbanc_rcpt_bgng_dt": "20261201",
+      "pbanc_rcpt_end_dt": "20261221",
+      "supt_regin": "부산광역시, 경상남도",
+      "aply_trgt": "예비창업자",
+      "detl_pg_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=170001",
+      "pbanc_ntrp_nm": "부산창조경제혁신센터",
+      "sprv_inst": "창업진흥원",
+      "supt_biz_clsfc": "사업화",
+      "rcrt_prgs_yn": "Y",
+      "pbanc_ctnt": "예비창업자의 시제품 제작 및 IT 소프트웨어 사업화 자금 지원"
+    },
+    {
+      "pbanc_sn": "170002",
+      "biz_pbanc_nm": "2026년 강원 콘텐츠·관광 스타트업 액셀러레이팅 참가기업 모집",
+      "pbanc_rcpt_bgng_dt": "20261210",
+      "pbanc_rcpt_end_dt": "20270120",
+      "supt_regin": "강원특별자치도",
+      "aply_trgt": "창업기업(7년 이내)",
+      "detl_pg_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=170002",
+      "pbanc_ntrp_nm": "강원창조경제혁신센터",
+      "sprv_inst": "창업진흥원",
+      "supt_biz_clsfc": "멘토링·컨설팅",
+      "rcrt_prgs_yn": "Y",
+      "pbanc_ctnt": "강원 지역 문화·콘텐츠 및 숙박·관광 분야 창업기업 스케일업 지원"
+    },
+    {
+      "pbanc_sn": "170003",
+      "biz_pbanc_nm": "2026년 초기창업패키지 바이오·헬스케어 분야 모집",
+      "pbanc_rcpt_bgng_dt": "20261201",
+      "pbanc_rcpt_end_dt": "20261230",
+      "supt_regin": "전국",
+      "aply_trgt": "창업기업(7년 이내)",
+      "detl_pg_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=170003",
+      "pbanc_ntrp_nm": "창업진흥원",
+      "sprv_inst": "중소벤처기업부",
+      "supt_biz_clsfc": "사업화",
+      "rcrt_prgs_yn": "Y",
+      "pbanc_ctnt": "업력 7년 이내 바이오·의료 창업기업 사업화 지원"
+    }
+  ]
+}
