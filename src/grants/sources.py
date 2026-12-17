@@ -6,12 +6,14 @@ import html
 import json
 import logging
 import re
+import ssl
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 
 from src.collectors import USER_AGENT, encode_service_key
@@ -27,7 +29,7 @@ PAGE_SIZE = 100
 MAX_PAGES = 10
 REQUEST_DELAY_SEC = 0.3
 
-BIZINFO_ENDPOINT = "https://apis.data.go.kr/1421000/bizinfo/getBizinfoList"
+BIZINFO_ENDPOINT = "https://apis.data.go.kr/1421000/bizinfo/pblancBsnsService"
 KSTARTUP_ENDPOINT = (
     "https://apis.data.go.kr/B552735/kisedKstartupService02/getAnnouncementInformation02"
 )
@@ -57,10 +59,17 @@ def _redact_secret(text: str) -> str:
     return text
 
 
+def _ssl_context() -> ssl.SSLContext:
+    cafile = "/etc/ssl/cert.pem"
+    if Path(cafile).exists():
+        return ssl.create_default_context(cafile=cafile)
+    return ssl.create_default_context()
+
+
 def _fetch_url_text(source: str, url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
+        with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS, context=_ssl_context()) as resp:
             raw_bytes = resp.read()
             charset = resp.headers.get_content_charset() or "utf-8"
             return raw_bytes.decode(charset, errors="replace")
@@ -84,9 +93,9 @@ def _extract_json_rows(data: Any) -> tuple[list[dict[str, Any]], int | None]:
     if not isinstance(data, dict):
         return [], None
 
-    # K-Startup / data.go.kr v2 스타일: {"data": [...], "totalCount": N}
+    # K-Startup / data.go.kr v2 스타일: {"data": [...], "matchCount": N, "totalCount": N}
     if isinstance(data.get("data"), list):
-        total = data.get("totalCount") or data.get("matchCount")
+        total = data.get("matchCount") or data.get("totalCount")
         return [r for r in data["data"] if isinstance(r, dict)], (int(total) if total else None)
 
     # 기업마당 스타일: {"jsonArray": [...]}
@@ -217,7 +226,17 @@ def parse_kstartup_payload(payload: str, fetched_at: str) -> tuple[list[GrantIte
 
         url = _clean_text(row.get("detl_pg_url") or row.get("biz_gdnc_url") or row.get("url"))
         supt_regin = _clean_text(row.get("supt_regin") or row.get("suptRegin"))
-        aply_trgt = _clean_text(row.get("aply_trgt") or row.get("aplyTrgt") or row.get("aply_trgt_ctnt"))
+        aply_trgt = _clean_text(
+            " ".join(
+                x
+                for x in (
+                    _clean_text(row.get("aply_trgt") or row.get("aplyTrgt")),
+                    _clean_text(row.get("biz_enyy")),
+                    _clean_text(row.get("aply_trgt_ctnt")),
+                )
+                if x
+            )
+        )
         sprv_inst = _clean_text(row.get("sprv_inst") or row.get("mngInst"))
         exc_inst = _clean_text(row.get("pbanc_ntrp_nm") or row.get("excInst"))
         agency = exc_inst or sprv_inst or "창업진흥원"
@@ -263,7 +282,7 @@ def fetch_bizinfo_grants(api_key: str, fetched_at: str | None = None) -> list[Gr
 
     for page_no in range(1, MAX_PAGES + 1):
         query = urllib.parse.urlencode(
-            {"pageNo": page_no, "numOfRows": PAGE_SIZE, "type": "json"}
+            {"pageNo": page_no, "numOfRows": PAGE_SIZE, "dataType": "json"}
         )
         url = f"{BIZINFO_ENDPOINT}?serviceKey={encoded_key}&{query}"
         payload = _fetch_url_text("bizinfo", url)
@@ -289,10 +308,10 @@ def fetch_kstartup_grants(api_key: str, fetched_at: str | None = None) -> list[G
     for page_no in range(1, MAX_PAGES + 1):
         query = urllib.parse.urlencode(
             {
-                "pageNo": page_no,
-                "numOfRows": PAGE_SIZE,
+                "page": page_no,
+                "perPage": PAGE_SIZE,
                 "returnType": "json",
-                "rcrt_prgs_yn": "Y",
+                "cond[rcrt_prgs_yn::EQ]": "Y",
             }
         )
         url = f"{KSTARTUP_ENDPOINT}?serviceKey={encoded_key}&{query}"
