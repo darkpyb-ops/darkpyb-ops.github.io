@@ -12,6 +12,7 @@ from email.utils import format_datetime
 from pathlib import Path
 
 from src.config import DATA_DIR, SITE_OUTPUT_DIR, AppConfig
+from src.finance_hub import render_finance_hub_body
 from src.foreigner_hub import render_foreigner_hub_body
 from src.grants.page import compute_grants_briefing_stats, render_grants_page_body
 from src.grants.validate import collect_and_update_grants
@@ -1821,6 +1822,10 @@ button {
 }
 
 @media (max-width: 980px) {
+  .hud-readout,
+  .nav-archive-link {
+    display: none;
+  }
   .refund-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1911,11 +1916,11 @@ button {
     font-size: 0.85rem;
   }
   .header-actions {
-    gap: 5px;
+    gap: 4px;
   }
   .pill-action {
-    padding: 5px 9px;
-    font-size: 0.72rem;
+    padding: 4px 8px;
+    font-size: 0.7rem;
   }
   .lang-switch-pill {
     padding: 2px;
@@ -2869,6 +2874,7 @@ def _render_layout(
     html_lang = "en" if is_english_page else "ko"
     toolkit_active_cls = " is-active" if active_nav == "toolkit" else ""
     grants_active_cls = " is-active" if active_nav == "grants" else ""
+    finance_active_cls = " is-active" if active_nav == "finance" else ""
     if config.site_title.startswith("데일리 "):
         brand_title_html = (
             '<span class="brand-prefix">데일리 </span>'
@@ -2942,7 +2948,8 @@ def _render_layout(
         <span class="hud-readout" id="scroll-pct-readout" aria-hidden="true">INDEX 00%</span>
         {lang_toggle_html}
         <a class="pill-action{toolkit_active_cls}" href="{root_prefix}toolkit.html">환급·달력</a>
-        <a class="pill-action{grants_active_cls}" href="{root_prefix}grants/">맞춤 지원사업</a>
+        <a class="pill-action{grants_active_cls}" href="{root_prefix}grants/">지원사업</a>
+        <a class="pill-action{finance_active_cls}" href="{root_prefix}finance/">금융·절세</a>
         <a class="pill-action nav-archive-link" href="/#archive-section">ARCHIVE</a>
         <button class="pill-action" id="theme-toggle" type="button">DARK</button>
       </div>
@@ -3007,6 +3014,7 @@ def _build_sitemap_xml(issues: list[DailyIssue], config: AppConfig) -> str:
     urls = [
         f"  <url><loc>{html.escape(config.site_url)}/</loc></url>",
         f"  <url><loc>{html.escape(config.site_url)}/grants/</loc></url>",
+        f"  <url><loc>{html.escape(config.site_url)}/finance/</loc></url>",
         f"  <url><loc>{html.escape(config.site_url)}/toolkit.html</loc></url>",
         f"  <url><loc>{html.escape(config.site_url)}/foreigners.html</loc></url>",
         f"  <url><loc>{html.escape(config.site_url)}/about.html</loc></url>",
@@ -3304,10 +3312,16 @@ def build_static_site(
           <span style="font-weight:700;color:var(--accent);white-space:nowrap;">English / Korean 가이드 보기 &rarr;</span>
         </a>
 
-        <a class="disclaimer-box" href="grants/" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;text-decoration:none;">
-          <span>오늘 새로 올라온 지원사업 <strong>{new_grants_cnt}건</strong> &middot; 이번 주 마감 <strong>{closing_grants_cnt}건</strong></span>
-          <span style="font-weight:700;color:var(--accent);white-space:nowrap;">맞춤 지원사업 보기 &rarr;</span>
-        </a>
+        <div class="hub-duo-grid" style="margin:0 0 14px;">
+          <a class="disclaimer-box" href="grants/" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;text-decoration:none;">
+            <span>오늘 지원사업 <strong>{new_grants_cnt}건</strong> &middot; 이번 주 마감 <strong>{closing_grants_cnt}건</strong></span>
+            <span style="font-weight:700;color:var(--accent);white-space:nowrap;">지원사업 보기 &rarr;</span>
+          </a>
+          <a class="disclaimer-box" href="finance/" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;text-decoration:none;">
+            <span>IRP &middot; ISA &middot; 노란우산 &middot; 청년도약</span>
+            <span style="font-weight:700;color:var(--accent);white-space:nowrap;">금융·절세 혜택 &rarr;</span>
+          </a>
+        </div>
 
         <section id="cards-feed" class="ledger-feed" data-total-cards="{total_visible_cards}" data-older-src="assets/older-cards.html?v={older_ver}">
           {home_cards_html}
@@ -3428,6 +3442,21 @@ def build_static_site(
         active_nav="grants",
     )
     (grants_out_dir / "index.html").write_text(grants_html, encoding="utf-8")
+
+    # 2-E. 맞춤 금융·절세 혜택 (IRP·ISA·노란우산·청년도약·지자체 통장) 페이지 생성
+    finance_out_dir = output_dir / "finance"
+    finance_out_dir.mkdir(parents=True, exist_ok=True)
+    finance_html = _render_layout(
+        page_title=f"맞춤 금융·절세 혜택 (IRP · ISA · 노란우산 · 청년도약) | {config.site_title}",
+        meta_desc="연령대·직업군·지역별로 IRP 세액공제, ISA 비과세, 노란우산공제, 청년도약계좌, 비과세 종합저축 혜택을 한눈에 비교하세요.",
+        canonical_url=f"{config.site_url}/finance/",
+        root_prefix="../",
+        config=config,
+        body_html=render_finance_hub_body(),
+        total_issues=total_issues,
+        active_nav="finance",
+    )
+    (finance_out_dir / "index.html").write_text(finance_html, encoding="utf-8")
 
     # 3. RSS 2.0 & Sitemap & robots.txt & JSON API 생성
     (output_dir / "feed.xml").write_text(_build_rss_xml(issues, config), encoding="utf-8")

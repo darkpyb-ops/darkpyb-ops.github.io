@@ -276,10 +276,22 @@ class GrantsPipelineTests(unittest.TestCase):
             self.assertIn('id="grant-filter-query"', grants_html)
 
             index_html = (out_dir / "index.html").read_text(encoding="utf-8")
-            self.assertIn("맞춤 지원사업 보기", index_html)
+            self.assertIn("지원사업 보기", index_html)
+            self.assertIn("금융·절세 혜택", index_html)
+
+            finance_html = (out_dir / "finance" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("WNeliHvJiYr8f5ap7gdINqKD2b3sm8LRc7n4EWnV0GM", finance_html)
+            self.assertIn("a11534c7d8f9561bf80e0cce91f68e696a94ace6", finance_html)
+            self.assertIn('id="fin-filter-age"', finance_html)
+            self.assertIn('id="fin-filter-job"', finance_html)
+            self.assertIn('id="fin-filter-region"', finance_html)
+            self.assertIn("IRP", finance_html)
+            self.assertIn("ISA", finance_html)
+            self.assertIn("노란우산공제", finance_html)
 
             sitemap_xml = (out_dir / "sitemap.xml").read_text(encoding="utf-8")
             self.assertIn("https://thedailybriefing.co.kr/grants/", sitemap_xml)
+            self.assertIn("https://thedailybriefing.co.kr/finance/", sitemap_xml)
 
             for artifact in (
                 out_dir / "grants" / "grants.json",
