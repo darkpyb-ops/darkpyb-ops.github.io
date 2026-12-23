@@ -384,5 +384,20 @@
     "prompt_tokens_saved_pct": 46.8,
     "violations_caught": [],
     "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-12-24T07:25:23+09:00",
+    "target_date": "2026-12-24",
+    "mode": "degraded_fallback",
+    "status": "fallback",
+    "candidates_count": 14,
+    "published_cards_count": 6,
+    "resolved_model": "fallback(attempted:gemini-3-flash-preview)",
+    "llm_attempts": 9,
+    "prompt_tokens_saved_pct": 46.9,
+    "violations_caught": [
+      "LLM runtime exception fallback: The read operation timed out"
+    ],
+    "site_integrity_passed": true
   }
 ]
