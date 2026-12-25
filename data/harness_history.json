@@ -1,16 +1,5 @@
 [
   {
-    "run_at_kst": "2026-11-28T20:27:51+09:00",
-    "target_date": "2026-11-28",
-    "mode": "demo",
-    "status": "healthy",
-    "candidates_count": 3,
-    "published_cards_count": 3,
-    "llm_attempts": 0,
-    "violations_caught": [],
-    "site_integrity_passed": true
-  },
-  {
     "run_at_kst": "2026-11-28T20:38:45+09:00",
     "target_date": "2026-11-28",
     "mode": "demo",
@@ -402,6 +391,19 @@
     "violations_caught": [
       "LLM runtime exception fallback: The read operation timed out"
     ],
+    "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-12-26T06:42:59+09:00",
+    "target_date": "2026-12-26",
+    "mode": "gemini_verified",
+    "status": "healthy",
+    "candidates_count": 3,
+    "published_cards_count": 2,
+    "resolved_model": "gemini-3.6-flash",
+    "llm_attempts": 5,
+    "prompt_tokens_saved_pct": 46.6,
+    "violations_caught": [],
     "site_integrity_passed": true
   }
 ]
