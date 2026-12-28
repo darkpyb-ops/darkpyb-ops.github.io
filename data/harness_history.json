@@ -1,18 +1,5 @@
 [
   {
-    "run_at_kst": "2026-11-29T13:00:24+09:00",
-    "target_date": "2026-11-29",
-    "mode": "demo",
-    "status": "healthy",
-    "candidates_count": 3,
-    "published_cards_count": 3,
-    "resolved_model": "demo_local",
-    "llm_attempts": 0,
-    "prompt_tokens_saved_pct": 28.1,
-    "violations_caught": [],
-    "site_integrity_passed": true
-  },
-  {
     "run_at_kst": "2026-11-29T13:10:35+09:00",
     "target_date": "2026-11-28",
     "mode": "demo",
@@ -404,6 +391,19 @@
     "resolved_model": "gemini-3.6-flash",
     "llm_attempts": 5,
     "prompt_tokens_saved_pct": 46.2,
+    "violations_caught": [],
+    "site_integrity_passed": true
+  },
+  {
+    "run_at_kst": "2026-12-29T06:39:06+09:00",
+    "target_date": "2026-12-29",
+    "mode": "gemini_verified",
+    "status": "healthy",
+    "candidates_count": 6,
+    "published_cards_count": 3,
+    "resolved_model": "gemini-flash-latest",
+    "llm_attempts": 2,
+    "prompt_tokens_saved_pct": 43.5,
     "violations_caught": [],
     "site_integrity_passed": true
   }
