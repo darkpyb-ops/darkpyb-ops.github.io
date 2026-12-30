@@ -1,0 +1,140 @@
+{
+  "date": "2026-12-31",
+  "issue_title": "지방행정 디지털 혁신과 국민 체감 행정제도 개선 안내",
+  "opening_note": "안녕하세요. 독자 여러분의 생활과 업무에 유용한 정부 정책 및 최신 제도 변경 소식을 엄선하여 전해드립니다.",
+  "cards": [
+    {
+      "source_item_id": "rss-IdBBSMSTR_000000000008nttId132211",
+      "category": "금융·생활",
+      "target_tags": [
+        "일반국민",
+        "민원인",
+        "디지털행정"
+      ],
+      "headline": "지방행정 시스템 개편으로 종이 없는 민원신청과 무방문 온라인 서비스 확대",
+      "one_line_summary": "차세대 지방행정공통시스템 구축을 통해 종이 서류 없는 민원실과 무방문 온라인 신청이 확대됩니다.",
+      "eligibility": "전국 지방정부 민원서비스를 이용하는 모든 국민",
+      "key_points": [
+        "종이 신청서 작성 없이 디지털 화면에서 연계 정보를 확인하고 AI 판독 지원",
+        "정부24 등 온라인 연계를 확대하여 방문 없이 민원 신청 가능",
+        "2028년부터 3단계에 걸쳐 서비스를 순차적으로 개통할 예정"
+      ],
+      "action_guide": "조달청 나라장터 공고 및 추후 개통 안내에 따라 각 지자체 민원 서비스에서 이용하실 수 있습니다.",
+      "source_name": "행정안전부 보도자료",
+      "source_url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=132211",
+      "region": "전국",
+      "editor_comment": "온라인으로 간편하게 신청 가능한 민원이 대폭 확대될 예정이므로 세부 추진 사항은 원문 공고를 확인하시기 바랍니다."
+    },
+    {
+      "source_item_id": "rss-IdBBSMSTR_000000000008nttId132187",
+      "category": "법규·제도",
+      "target_tags": [
+        "어린이시설종사자",
+        "직장인",
+        "안전교육"
+      ],
+      "headline": "어린이이용시설 종사자 안전교육 부담 완화 및 유사 교육 이수 인정",
+      "one_line_summary": "다른 법령에 따른 유사 안전교육을 이미 이수한 경우 어린이안전법상 교육을 이수한 것으로 인정됩니다.",
+      "eligibility": "어린이안전법에 따른 어린이이용시설 종사자 및 관리 주체",
+      "key_points": [
+        "학교보건법 등 타 법령에 따른 유사 안전교육 이수 시 해당 연도 교육 인정",
+        "시정명령 이행조치 현황을 고려해 공표 게재기간(기존 1년) 단축 근거 마련",
+        "개정령안은 2027년 1월 1일부터 시행될 예정"
+      ],
+      "action_guide": "2027년 1월 1일 시행령 적용 이후 관련 이수 증빙을 통해 교육을 인정받으실 수 있습니다.",
+      "source_name": "행정안전부 보도자료",
+      "source_url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=132187",
+      "region": "전국",
+      "editor_comment": "타 법령 교육 이수 증빙 서류를 미리 확인하여 챙겨두시면 중복 교육 이수 부담을 효율적으로 줄이실 수 있습니다."
+    },
+    {
+      "source_item_id": "rss-IdBBSMSTR_000000000008nttId132210",
+      "category": "소상공인·창업",
+      "target_tags": [
+        "소상공인",
+        "자영업자",
+        "기업인"
+      ],
+      "headline": "사업자등록 말소 시 공장 등록 자동 취소 연계 등 행정제도 개선",
+      "one_line_summary": "국민 및 기업의 불편을 해소하기 위한 116건의 행정제도 개선 과제가 원활히 추진됩니다.",
+      "eligibility": "사업자, 기업인 및 불합리한 절차로 불편을 겪는 국민",
+      "key_points": [
+        "사업자등록 말소 시 공장 등록 취소까지 연계하여 원스톱 처리 지원",
+        "학교 복합시설 기관장의 종사자 성범죄 및 아동학대 범죄경력 조회 허용",
+        "현장 공무원 제안 등을 반영해 총 116건의 실효성 있는 과제 최종 채택"
+      ],
+      "action_guide": "소관 부처별 법령 및 지침 개정 완료 시점부터 순차 적용됩니다.",
+      "source_name": "행정안전부 보도자료",
+      "source_url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=132210",
+      "region": "전국",
+      "editor_comment": "폐업이나 사업 변경 시 각 기관을 일일이 방문해야 했던 행정적 번거로움이 대폭 완화될 전망입니다."
+    },
+    {
+      "source_item_id": "rss-IdBBSMSTR_000000000008nttId132189",
+      "category": "지원금·혜택",
+      "target_tags": [
+        "공무원",
+        "직장인",
+        "모성보호"
+      ],
+      "headline": "지방공무원 난임휴직 자녀당 2년 확대 및 직장 내 괴롭힘 금지 명확화",
+      "one_line_summary": "지방공무원 직장 내 괴롭힘 금지 조항 신설과 난임휴직 2년 의무 승인이 추진됩니다.",
+      "eligibility": "지방공무원 및 관련 공직사회 종사자",
+      "key_points": [
+        "지방공무원법 내 직장 내 괴롭힘 금지 조항 신설 추진",
+        "지방공무원임용령 개정을 통해 난임휴직을 출산 예정 자녀당 2년까지 의무 승인",
+        "소방공무원 구조구급·방호활동비 지급 범위 확대 합의"
+      ],
+      "action_guide": "향후 하위 법령 개정 완료 및 법률 공포 일정에 따라 개정안이 적용됩니다.",
+      "source_name": "행정안전부 보도자료",
+      "source_url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=132189",
+      "region": "전국",
+      "editor_comment": "난임 치료를 계획 중인 공무원분들은 휴직 승인 요건 및 개정 법령 시행 일정을 사전에 체크하시기 바랍니다."
+    },
+    {
+      "source_item_id": "rss-IdBBSMSTR_000000000008nttId132214",
+      "category": "법규·제도",
+      "target_tags": [
+        "일반국민",
+        "AI서비스이용자",
+        "상담원"
+      ],
+      "headline": "공공분야 AI 에이전트 전화상담 긴급 가이드라인 제정 및 이용 기준 마련",
+      "one_line_summary": "공공기관 민원 전화에 대응하는 AI 에이전트 이용 및 응대 가이드라인이 마련되었습니다.",
+      "eligibility": "공공기관 민원 전화 이용자 및 AI 에이전트 서비스 개발·운영사",
+      "key_points": [
+        "상담 노동자의 자율적 판단에 따라 AI 에이전트 전화상담 제한 및 종료 가능",
+        "개인정보 유출 방지 및 반복·장시간 전화에 따른 현장 부담 완화 기준 제시",
+        "이용자 편익과 AI 산업 성장, 개인정보 보호 간 균형 고려"
+      ],
+      "action_guide": "행정안전부 가이드라인에 따라 각 공공기관별 상세 지침이 마련될 예정입니다.",
+      "source_name": "행정안전부 보도자료",
+      "source_url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=132214",
+      "region": "전국",
+      "editor_comment": "AI 에이전트를 활용해 공공기관 민원을 대리 접수할 경우 개인정보 확인 절차 및 제한 기준을 사전에 안내받으시기 바랍니다."
+    },
+    {
+      "source_item_id": "rss-IdBBSMSTR_000000000008nttId132176",
+      "category": "지원금·혜택",
+      "target_tags": [
+        "마을주민",
+        "농어촌주민",
+        "태양광사업"
+      ],
+      "headline": "주민참여형 재생에너지 사업 '햇빛소득마을' 총 829개 마을 선정 완료",
+      "one_line_summary": "햇빛소득마을 3차 공모에서 301개 마을이 추가로 선정되어 현장 지원이 강화됩니다.",
+      "eligibility": "햇빛소득마을 사업 참여 신청 마을 및 주민 협동조합",
+      "key_points": [
+        "3차 공모를 통해 301개 마을 선정, 올해 총 829개 마을 선정 완료",
+        "준비 요건을 갖춘 마을은 즉시 추진하며 보완이 필요한 마을은 조건부 선정 지원",
+        "협동조합 구성, 부지 확보, 자금 계획 등 사업 추진 현장 밀착 지원"
+      ],
+      "action_guide": "조건부 선정 마을은 단기간 내 보완 사항을 이행해야 최종 확정됩니다.",
+      "source_name": "행정안전부 보도자료",
+      "source_url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=132176",
+      "region": "전국",
+      "editor_comment": "조건부 선정 마을의 경우 지정된 기간 내에 부지 및 자금 보완 서류를 제출해야 선정이 유지되므로 제출 일정을 꼭 확인하세요."
+    }
+  ],
+  "generated_at": "2026-12-31T08:56:18+09:00"
+}
